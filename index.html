@@ -16,11 +16,17 @@
     <!-- docx for Text to Word -->
     <script src="https://unpkg.com/docx@7.8.2/build/index.js"></script>
     
-    <!-- SheetJS for Text/CSV to Excel -->
+    <!-- SheetJS for Reading/Writing Excel -->
     <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
     
     <!-- PptxGenJS for Text to PowerPoint -->
     <script src="https://cdn.jsdelivr.net/gh/gitbrent/PptxGenJS@3.12.0/dist/pptxgen.bundle.js"></script>
+
+    <!-- Mammoth for Reading Word Documents -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.21/mammoth.browser.min.js"></script>
+
+    <!-- JSZip for Reading PowerPoint XML data -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
     <style>
         body { background-color: #f3f4f6; }
@@ -39,7 +45,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
             </svg>
             <p class="text-lg font-medium text-gray-700">Click or drag file to this area to convert</p>
-            <p class="text-sm text-gray-500 mt-1">Supports Videos, Audio, Images & Text Documents</p>
+            <p class="text-sm text-gray-500 mt-1">Supports Videos, Audio, Images & All Documents (Word, Excel, PPT)</p>
             <input type="file" id="fileInput" class="hidden">
         </div>
 
@@ -101,12 +107,6 @@
             currentFile = file;
             fileNameDisplay.textContent = `Selected: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
             
-            // Still blocking complex docs ON INPUT, because reading them client-side perfectly is messy
-            if (file.name.endsWith('.docx') || file.name.endsWith('.xlsx') || file.name.endsWith('.pptx')) {
-                alert("Note: We can output TO Microsoft Office formats, but reading them as inputs requires a backend server. Please upload TXT, CSV, or MD files instead.");
-                return;
-            }
-
             outputFormat.innerHTML = ''; 
 
             const videoHTML = `<optgroup label="Video Formats"><option value="mp4">Video (.mp4)</option><option value="webm">Video (.webm)</option><option value="mov">Video (.mov)</option></optgroup>`;
@@ -123,7 +123,12 @@
                 </optgroup>
             `;
 
-            const isTextFile = file.type.startsWith('text/') || file.name.endsWith('.txt') || file.name.endsWith('.md') || file.name.endsWith('.csv');
+            const officeExtensions = ['.docx', '.xlsx', '.pptx', '.doc', '.xls', '.ppt'];
+            const isDocFile = file.type.startsWith('text/') || 
+                              file.name.endsWith('.txt') || 
+                              file.name.endsWith('.md') || 
+                              file.name.endsWith('.csv') ||
+                              officeExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
 
             if (file.type.startsWith('video/')) {
                 outputFormat.innerHTML = videoHTML + audioHTML + imageHTML;
@@ -134,9 +139,9 @@
             } else if (file.type.startsWith('image/')) {
                 outputFormat.innerHTML = imageHTML;
                 outputFormat.value = 'jpg';
-            } else if (isTextFile) {
+            } else if (isDocFile) {
                 outputFormat.innerHTML = docHTML;
-                outputFormat.value = 'pdf'; // Defaults to PDF, but Word/Excel/PPT are available
+                outputFormat.value = 'pdf'; // Defaults to PDF
             } else {
                 outputFormat.innerHTML = videoHTML + imageHTML + audioHTML + docHTML;
             }
@@ -155,14 +160,56 @@
 
             try {
                 const isTextOutput = ['pdf', 'txt', 'md', 'docx', 'xlsx', 'pptx'].includes(outputFormat.value);
-                const isTextInput = currentFile.type.startsWith('text/') || currentFile.name.endsWith('.txt') || currentFile.name.endsWith('.md') || currentFile.name.endsWith('.csv');
+                const isDocInput = Array.from(outputFormat.options).some(opt => opt.parentElement.label === "Document Formats") && document.querySelector('optgroup[label="Document Formats"]') != null && outputFormat.innerHTML.includes('Document Formats');
 
-                // ROUTE 1: DOCUMENT GENERATION (Native APIs & JS Libraries)
-                if (isTextOutput && isTextInput) {
-                    statusText.textContent = 'Generating office document natively...';
-                    const text = await currentFile.text();
+                // ROUTE 1: DOCUMENT READING & GENERATION
+                if (isTextOutput && isDocInput && !currentFile.type.startsWith('video/') && !currentFile.type.startsWith('image/') && !currentFile.type.startsWith('audio/')) {
+                    statusText.textContent = 'Extracting data from document...';
+                    
+                    let text = "";
+                    let isSpreadsheet = false;
+
+                    // --- STEP 1: EXTRACT TEXT FROM INPUT ---
+                    const filenameLower = currentFile.name.toLowerCase();
+                    
+                    if (filenameLower.endsWith('.docx')) {
+                        const arrayBuffer = await currentFile.arrayBuffer();
+                        const result = await mammoth.extractRawText({ arrayBuffer: arrayBuffer });
+                        text = result.value;
+                    
+                    } else if (filenameLower.endsWith('.xlsx') || filenameLower.endsWith('.csv')) {
+                        const arrayBuffer = await currentFile.arrayBuffer();
+                        const wb = XLSX.read(arrayBuffer, { type: 'array' });
+                        const wsname = wb.SheetNames[0];
+                        text = XLSX.utils.sheet_to_csv(wb.Sheets[wsname]);
+                        isSpreadsheet = true;
+                    
+                    } else if (filenameLower.endsWith('.pptx')) {
+                        const arrayBuffer = await currentFile.arrayBuffer();
+                        const zip = await JSZip.loadAsync(arrayBuffer);
+                        let slideText = [];
+                        
+                        // Loop through PPTX XML files to pull raw slide text
+                        for (const [filename, file] of Object.entries(zip.files)) {
+                            if (filename.startsWith('ppt/slides/slide') && filename.endsWith('.xml')) {
+                                const xmlText = await file.async("text");
+                                const matches = xmlText.match(/<a:t>([\s\S]*?)<\/a:t>/g);
+                                if (matches) {
+                                    slideText.push(matches.map(m => m.replace(/<\/?a:t>/g, '')).join(' '));
+                                }
+                            }
+                        }
+                        text = slideText.join('\n\n--- Slide Break ---\n\n');
+                    
+                    } else {
+                        // Standard TXT, MD
+                        text = await currentFile.text();
+                    }
+
+                    statusText.textContent = 'Generating new document format...';
                     let blob;
 
+                    // --- STEP 2: BUILD THE OUTPUT ---
                     if (outputFormat.value === 'pdf') {
                         const { jsPDF } = window.jspdf;
                         const doc = new jsPDF();
@@ -171,7 +218,6 @@
                         blob = doc.output('blob');
                     
                     } else if (outputFormat.value === 'docx') {
-                        // Word generation
                         const doc = new docx.Document({
                             sections: [{
                                 children: text.split('\n').map(line => new docx.Paragraph({
@@ -182,31 +228,26 @@
                         blob = await docx.Packer.toBlob(doc);
                         
                     } else if (outputFormat.value === 'xlsx') {
-                        // Excel generation
                         let wb;
-                        if (currentFile.name.toLowerCase().endsWith('.csv')) {
-                            // SheetJS intelligently parses CSVs into cells
-                            wb = XLSX.read(text, {type: 'string'});
+                        if (isSpreadsheet || filenameLower.endsWith('.csv')) {
+                            wb = XLSX.read(text, { type: 'string' });
                         } else {
-                            // Standard text puts lines into rows
                             const rows = text.split('\n').map(line => [line]);
                             const ws = XLSX.utils.aoa_to_sheet(rows);
                             wb = XLSX.utils.book_new();
                             XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
                         }
-                        const wbout = XLSX.write(wb, {bookType:'xlsx', type:'array'});
-                        blob = new Blob([wbout], {type: getMimeType('xlsx')});
+                        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+                        blob = new Blob([wbout], { type: getMimeType('xlsx') });
 
                     } else if (outputFormat.value === 'pptx') {
-                        // PowerPoint generation
                         let pptx = new PptxGenJS();
                         let slide = pptx.addSlide();
-                        // Put text into a simple full-slide textbox
                         slide.addText(text.substring(0, 4000), { x: 0.5, y: 0.5, w: '90%', h: '90%', align: 'left', valign: 'top' });
                         blob = await pptx.write({ outputType: "blob" });
 
                     } else {
-                        // Standard TXT / MD 
+                        // Output as raw TXT or MD
                         blob = new Blob([text], { type: getMimeType(outputFormat.value) });
                     }
 
@@ -234,7 +275,7 @@
 
             } catch (err) {
                 console.error(err);
-                statusText.textContent = 'An error occurred. Check the console.';
+                statusText.textContent = 'An error occurred. See console for details.';
             } finally {
                 convertBtn.classList.remove('opacity-50', 'cursor-not-allowed');
                 convertBtn.disabled = false;
