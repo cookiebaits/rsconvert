@@ -7,11 +7,20 @@
     <!-- Tailwind for quick, clean styling -->
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- FFmpeg.wasm for client-side media conversion -->
+    <!-- FFmpeg.wasm for media conversion -->
     <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.0/dist/ffmpeg.min.js"></script>
     
-    <!-- jsPDF for client-side document (TXT to PDF) conversion -->
+    <!-- jsPDF for Text to PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <!-- docx for Text to Word -->
+    <script src="https://unpkg.com/docx@7.8.2/build/index.js"></script>
+    
+    <!-- SheetJS for Text/CSV to Excel -->
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+    
+    <!-- PptxGenJS for Text to PowerPoint -->
+    <script src="https://cdn.jsdelivr.net/gh/gitbrent/PptxGenJS@3.12.0/dist/pptxgen.bundle.js"></script>
 
     <style>
         body { background-color: #f3f4f6; }
@@ -39,7 +48,6 @@
             <p id="fileName" class="font-semibold truncate w-full text-center"></p>
             <div class="mt-4 flex items-center space-x-4">
                 <label class="text-sm font-medium">Convert to:</label>
-                <!-- Options are now injected by JavaScript based on file type -->
                 <select id="outputFormat" class="border rounded px-3 py-1 bg-white"></select>
             </div>
         </div>
@@ -59,7 +67,6 @@
     <script>
         const { createFFmpeg, fetchFile } = FFmpeg;
         
-        // Use the single-threaded (core-st) version to bypass GitHub Pages security blocks
         const ffmpeg = createFFmpeg({ 
             log: true, 
             mainName: 'main',
@@ -94,42 +101,23 @@
             currentFile = file;
             fileNameDisplay.textContent = `Selected: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
             
-            // Allow text documents, but block complex Microsoft Office docs which need a server
-            if (file.type.includes('wordprocessing') || file.type.includes('spreadsheet') || file.name.endsWith('.docx') || file.name.endsWith('.xlsx')) {
-                alert("Note: Complex documents (DOCX, XLSX) require a backend server. We currently support Text/CSV/MD to PDF and other formats.");
+            // Still blocking complex docs ON INPUT, because reading them client-side perfectly is messy
+            if (file.name.endsWith('.docx') || file.name.endsWith('.xlsx') || file.name.endsWith('.pptx')) {
+                alert("Note: We can output TO Microsoft Office formats, but reading them as inputs requires a backend server. Please upload TXT, CSV, or MD files instead.");
                 return;
             }
 
-            // SMART DETECTION: Rebuild the dropdown dynamically
             outputFormat.innerHTML = ''; 
 
-            const videoHTML = `
-                <optgroup label="Video Formats">
-                    <option value="mp4">Video (.mp4)</option>
-                    <option value="webm">Video (.webm)</option>
-                    <option value="mov">Video (.mov)</option>
-                </optgroup>
-            `;
-            
-            const audioHTML = `
-                <optgroup label="Audio Formats">
-                    <option value="mp3">Audio (.mp3)</option>
-                    <option value="wav">Audio (.wav)</option>
-                </optgroup>
-            `;
-
-            const imageHTML = `
-                <optgroup label="Image Formats">
-                    <option value="jpg">Image (.jpg)</option>
-                    <option value="png">Image (.png)</option>
-                    <option value="webp">Image (.webp)</option>
-                    <option value="gif">Animated (.gif)</option>
-                </optgroup>
-            `;
-
+            const videoHTML = `<optgroup label="Video Formats"><option value="mp4">Video (.mp4)</option><option value="webm">Video (.webm)</option><option value="mov">Video (.mov)</option></optgroup>`;
+            const audioHTML = `<optgroup label="Audio Formats"><option value="mp3">Audio (.mp3)</option><option value="wav">Audio (.wav)</option></optgroup>`;
+            const imageHTML = `<optgroup label="Image Formats"><option value="jpg">Image (.jpg)</option><option value="png">Image (.png)</option><option value="webp">Image (.webp)</option><option value="gif">Animated (.gif)</option></optgroup>`;
             const docHTML = `
                 <optgroup label="Document Formats">
                     <option value="pdf">Document (.pdf)</option>
+                    <option value="docx">Word (.docx)</option>
+                    <option value="xlsx">Excel (.xlsx)</option>
+                    <option value="pptx">PowerPoint (.pptx)</option>
                     <option value="txt">Text (.txt)</option>
                     <option value="md">Markdown (.md)</option>
                 </optgroup>
@@ -148,7 +136,7 @@
                 outputFormat.value = 'jpg';
             } else if (isTextFile) {
                 outputFormat.innerHTML = docHTML;
-                outputFormat.value = 'pdf';
+                outputFormat.value = 'pdf'; // Defaults to PDF, but Word/Excel/PPT are available
             } else {
                 outputFormat.innerHTML = videoHTML + imageHTML + audioHTML + docHTML;
             }
@@ -166,31 +154,65 @@
             convertBtn.disabled = true;
 
             try {
-                const isTextOutput = ['pdf', 'txt', 'md'].includes(outputFormat.value);
+                const isTextOutput = ['pdf', 'txt', 'md', 'docx', 'xlsx', 'pptx'].includes(outputFormat.value);
                 const isTextInput = currentFile.type.startsWith('text/') || currentFile.name.endsWith('.txt') || currentFile.name.endsWith('.md') || currentFile.name.endsWith('.csv');
 
-                // ROUTE 1: DOCUMENT CONVERSION (Uses jsPDF & Native Browser APIs)
+                // ROUTE 1: DOCUMENT GENERATION (Native APIs & JS Libraries)
                 if (isTextOutput && isTextInput) {
-                    statusText.textContent = 'Processing document natively...';
+                    statusText.textContent = 'Generating office document natively...';
                     const text = await currentFile.text();
                     let blob;
 
                     if (outputFormat.value === 'pdf') {
                         const { jsPDF } = window.jspdf;
                         const doc = new jsPDF();
-                        // Split text to fit within standard PDF margins
                         const splitText = doc.splitTextToSize(text, 180);
                         doc.text(splitText, 15, 15);
                         blob = doc.output('blob');
+                    
+                    } else if (outputFormat.value === 'docx') {
+                        // Word generation
+                        const doc = new docx.Document({
+                            sections: [{
+                                children: text.split('\n').map(line => new docx.Paragraph({
+                                    children: [new docx.TextRun(line)]
+                                }))
+                            }]
+                        });
+                        blob = await docx.Packer.toBlob(doc);
+                        
+                    } else if (outputFormat.value === 'xlsx') {
+                        // Excel generation
+                        let wb;
+                        if (currentFile.name.toLowerCase().endsWith('.csv')) {
+                            // SheetJS intelligently parses CSVs into cells
+                            wb = XLSX.read(text, {type: 'string'});
+                        } else {
+                            // Standard text puts lines into rows
+                            const rows = text.split('\n').map(line => [line]);
+                            const ws = XLSX.utils.aoa_to_sheet(rows);
+                            wb = XLSX.utils.book_new();
+                            XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
+                        }
+                        const wbout = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+                        blob = new Blob([wbout], {type: getMimeType('xlsx')});
+
+                    } else if (outputFormat.value === 'pptx') {
+                        // PowerPoint generation
+                        let pptx = new PptxGenJS();
+                        let slide = pptx.addSlide();
+                        // Put text into a simple full-slide textbox
+                        slide.addText(text.substring(0, 4000), { x: 0.5, y: 0.5, w: '90%', h: '90%', align: 'left', valign: 'top' });
+                        blob = await pptx.write({ outputType: "blob" });
+
                     } else {
+                        // Standard TXT / MD 
                         blob = new Blob([text], { type: getMimeType(outputFormat.value) });
                     }
 
-                    if (currentDownloadUrl) URL.revokeObjectURL(currentDownloadUrl);
-                    currentDownloadUrl = URL.createObjectURL(blob);
                     triggerDownload(blob);
 
-                // ROUTE 2: MEDIA CONVERSION (Uses FFmpeg.wasm)
+                // ROUTE 2: MEDIA CONVERSION (FFmpeg.wasm)
                 } else {
                     statusText.textContent = 'Loading media engine... (This may take a moment)';
                     if (!ffmpeg.isLoaded()) await ffmpeg.load();
@@ -240,7 +262,10 @@
                 'mp4': 'video/mp4', 'webm': 'video/webm', 'mov': 'video/quicktime',
                 'mp3': 'audio/mpeg', 'wav': 'audio/wav',
                 'jpg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp', 'gif': 'image/gif',
-                'pdf': 'application/pdf', 'txt': 'text/plain', 'md': 'text/markdown'
+                'pdf': 'application/pdf', 'txt': 'text/plain', 'md': 'text/markdown',
+                'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
             };
             return types[ext] || 'application/octet-stream';
         }
