@@ -1,6 +1,58 @@
-<script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruinscams Private Converter</title>
+    <!-- Tailwind for quick, clean styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FFmpeg.wasm for client-side media conversion -->
+    <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.0/dist/ffmpeg.min.js"></script>
+    <style>
+        body { background-color: #f3f4f6; }
+        .drag-over { border-color: #3b82f6; background-color: #eff6ff; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-6 text-gray-800">
+
+    <div class="max-w-2xl w-full bg-white rounded-xl shadow-lg p-8">
+        <h1 class="text-3xl font-bold text-center mb-2">Private Converter</h1>
+        <p class="text-center text-gray-500 mb-8">100% Client-Side. No logging. Files never leave your browser.</p>
+
+        <!-- Dropzone -->
+        <div id="dropzone" class="border-4 border-dashed border-gray-300 rounded-lg p-12 text-center transition-colors cursor-pointer mb-6 hover:bg-gray-50">
+            <svg class="mx-auto h-12 w-12 text-gray-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            <p class="text-lg font-medium text-gray-700">Click or drag file to this area to convert</p>
+            <p class="text-sm text-gray-500 mt-1">Supports Videos, Audio & Images</p>
+            <input type="file" id="fileInput" class="hidden">
+        </div>
+
+        <!-- File Info & Settings -->
+        <div id="fileInfo" class="hidden flex flex-col items-center bg-gray-50 p-4 rounded-lg mb-6">
+            <p id="fileName" class="font-semibold truncate w-full text-center"></p>
+            <div class="mt-4 flex items-center space-x-4">
+                <label class="text-sm font-medium">Convert to:</label>
+                <!-- Options are now injected by JavaScript based on file type -->
+                <select id="outputFormat" class="border rounded px-3 py-1 bg-white"></select>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex flex-col items-center space-y-4">
+            <button id="convertBtn" class="hidden bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-all">
+                Convert File
+            </button>
+            <p id="statusText" class="text-sm font-medium text-blue-600"></p>
+            <a id="downloadLink" class="hidden bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-all">
+                Download Result
+            </a>
+        </div>
+    </div>
+
+    <script>
         const { createFFmpeg, fetchFile } = FFmpeg;
-        // Setting corePath to load WASM worker
         const ffmpeg = createFFmpeg({ log: true, corePath: 'https://unpkg.com/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js' });
 
         const dropzone = document.getElementById('dropzone');
@@ -13,42 +65,71 @@
         const downloadLink = document.getElementById('downloadLink');
 
         let currentFile = null;
-        let currentDownloadUrl = null; // Track the URL for memory cleanup
+        let currentDownloadUrl = null;
 
-        // UI Interactions
         dropzone.addEventListener('click', () => fileInput.click());
-        
-        dropzone.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            dropzone.classList.add('drag-over');
-        });
-
+        dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('drag-over'); });
         dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
-
         dropzone.addEventListener('drop', (e) => {
             e.preventDefault();
             dropzone.classList.remove('drag-over');
-            if (e.dataTransfer.files.length) {
-                handleFileSelection(e.dataTransfer.files[0]);
-            }
+            if (e.dataTransfer.files.length) handleFileSelection(e.dataTransfer.files[0]);
         });
-
         fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length) {
-                handleFileSelection(e.target.files[0]);
-            }
+            if (e.target.files.length) handleFileSelection(e.target.files[0]);
         });
 
         function handleFileSelection(file) {
             currentFile = file;
             fileNameDisplay.textContent = `Selected: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
             
-            // Auto-select common output based on input
-            if (file.type.startsWith('video/')) outputFormat.value = 'mp4';
-            else if (file.type.startsWith('image/')) outputFormat.value = 'jpg';
-            else if (file.type.includes('pdf') || file.type.includes('document')) {
+            if (file.type.includes('pdf') || file.type.includes('document')) {
                 alert("Note: Document conversions require a backend server and are not supported in this client-side only version.");
                 return;
+            }
+
+            // SMART DETECTION: Rebuild the dropdown dynamically
+            outputFormat.innerHTML = ''; 
+
+            const videoHTML = `
+                <optgroup label="Video Formats">
+                    <option value="mp4">Video (.mp4)</option>
+                    <option value="webm">Video (.webm)</option>
+                    <option value="mov">Video (.mov)</option>
+                </optgroup>
+            `;
+            
+            const audioHTML = `
+                <optgroup label="Audio Formats">
+                    <option value="mp3">Audio (.mp3)</option>
+                    <option value="wav">Audio (.wav)</option>
+                </optgroup>
+            `;
+
+            const imageHTML = `
+                <optgroup label="Image Formats">
+                    <option value="jpg">Image (.jpg)</option>
+                    <option value="png">Image (.png)</option>
+                    <option value="webp">Image (.webp)</option>
+                    <option value="gif">Animated (.gif)</option>
+                </optgroup>
+            `;
+
+            if (file.type.startsWith('video/')) {
+                // Videos can be converted to Video, extracted to Audio, or turned into a GIF
+                outputFormat.innerHTML = videoHTML + audioHTML + imageHTML;
+                outputFormat.value = 'mp4';
+            } else if (file.type.startsWith('audio/')) {
+                // Audio files only make sense to convert to other audio formats
+                outputFormat.innerHTML = audioHTML;
+                outputFormat.value = 'mp3';
+            } else if (file.type.startsWith('image/')) {
+                // Images convert to other images
+                outputFormat.innerHTML = imageHTML;
+                outputFormat.value = 'jpg';
+            } else {
+                // Fallback for unknown valid files
+                outputFormat.innerHTML = videoHTML + imageHTML + audioHTML;
             }
 
             fileInfo.classList.remove('hidden');
@@ -65,33 +146,22 @@
             statusText.textContent = 'Loading conversion engine...';
 
             try {
-                if (!ffmpeg.isLoaded()) {
-                    await ffmpeg.load();
-                }
+                if (!ffmpeg.isLoaded()) await ffmpeg.load();
 
                 statusText.textContent = 'Processing file locally...';
-                
-                // Write file to FFmpeg's virtual file system
                 ffmpeg.FS('writeFile', currentFile.name, await fetchFile(currentFile));
 
                 const outName = `output.${outputFormat.value}`;
                 
-                // Run conversion command
                 await ffmpeg.run('-i', currentFile.name, outName);
 
-                // Read output
                 const data = ffmpeg.FS('readFile', outName);
                 
-                // 1. CLEANUP: Immediately delete files from FFmpeg's virtual filesystem to free RAM
                 ffmpeg.FS('unlink', currentFile.name);
                 ffmpeg.FS('unlink', outName);
 
-                // 2. CLEANUP: If a previous file was converted, wipe its URL from RAM
-                if (currentDownloadUrl) {
-                    URL.revokeObjectURL(currentDownloadUrl);
-                }
+                if (currentDownloadUrl) URL.revokeObjectURL(currentDownloadUrl);
                 
-                // Create download link in browser RAM
                 const blob = new Blob([data.buffer], { type: getMimeType(outputFormat.value) });
                 currentDownloadUrl = URL.createObjectURL(blob);
                 
@@ -100,8 +170,6 @@
                 
                 statusText.textContent = 'Done! File downloaded.';
                 downloadLink.classList.remove('hidden');
-
-                // 3. AUTO-DOWNLOAD: Programmatically click the button for the user
                 downloadLink.click();
 
             } catch (err) {
@@ -113,19 +181,18 @@
             }
         });
 
-        // 4. CLEANUP: Force wipe the Blob from browser RAM if the user closes the tab or refreshes
         window.addEventListener('beforeunload', () => {
-            if (currentDownloadUrl) {
-                URL.revokeObjectURL(currentDownloadUrl);
-            }
+            if (currentDownloadUrl) URL.revokeObjectURL(currentDownloadUrl);
         });
 
         function getMimeType(ext) {
             const types = {
-                'mp4': 'video/mp4',
-                'jpg': 'image/jpeg',
-                'png': 'image/png'
+                'mp4': 'video/mp4', 'webm': 'video/webm', 'mov': 'video/quicktime',
+                'mp3': 'audio/mpeg', 'wav': 'audio/wav',
+                'jpg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp', 'gif': 'image/gif'
             };
             return types[ext] || 'application/octet-stream';
         }
     </script>
+</body>
+</html>
