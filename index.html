@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ruinscams Private Converter</title>
+    <title>Ruinscams.com Private Converter</title>
     <!-- Tailwind for quick, clean styling -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FFmpeg.wasm for client-side media conversion -->
@@ -53,7 +53,13 @@
 
     <script>
         const { createFFmpeg, fetchFile } = FFmpeg;
-        const ffmpeg = createFFmpeg({ log: true, corePath: 'https://unpkg.com/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js' });
+        
+        // Use the single-threaded (core-st) version to bypass GitHub Pages security blocks
+        const ffmpeg = createFFmpeg({ 
+            log: true, 
+            mainName: 'main',
+            corePath: 'https://unpkg.com/@ffmpeg/core-st@0.11.1/dist/ffmpeg-core.js' 
+        });
 
         const dropzone = document.getElementById('dropzone');
         const fileInput = document.getElementById('fileInput');
@@ -69,7 +75,7 @@
 
         dropzone.addEventListener('click', () => fileInput.click());
         dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('drag-over'); });
-        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'); });
         dropzone.addEventListener('drop', (e) => {
             e.preventDefault();
             dropzone.classList.remove('drag-over');
@@ -116,19 +122,15 @@
             `;
 
             if (file.type.startsWith('video/')) {
-                // Videos can be converted to Video, extracted to Audio, or turned into a GIF
                 outputFormat.innerHTML = videoHTML + audioHTML + imageHTML;
                 outputFormat.value = 'mp4';
             } else if (file.type.startsWith('audio/')) {
-                // Audio files only make sense to convert to other audio formats
                 outputFormat.innerHTML = audioHTML;
                 outputFormat.value = 'mp3';
             } else if (file.type.startsWith('image/')) {
-                // Images convert to other images
                 outputFormat.innerHTML = imageHTML;
                 outputFormat.value = 'jpg';
             } else {
-                // Fallback for unknown valid files
                 outputFormat.innerHTML = videoHTML + imageHTML + audioHTML;
             }
 
@@ -143,7 +145,7 @@
 
             convertBtn.classList.add('opacity-50', 'cursor-not-allowed');
             convertBtn.disabled = true;
-            statusText.textContent = 'Loading conversion engine...';
+            statusText.textContent = 'Loading conversion engine... (This may take a moment)';
 
             try {
                 if (!ffmpeg.isLoaded()) await ffmpeg.load();
