@@ -1,4 +1,4 @@
-# 🔒 Private Web Converter
+# 🎨 Cookiebaits' Viral YouTube Thumbnail Maker Pro
 
 A 100% client-side, zero-logging file converter for videos and images, powered by WebAssembly (FFmpeg.wasm). 
 
