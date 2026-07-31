@@ -1,0 +1,131 @@
+<script>
+        const { createFFmpeg, fetchFile } = FFmpeg;
+        // Setting corePath to load WASM worker
+        const ffmpeg = createFFmpeg({ log: true, corePath: 'https://unpkg.com/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js' });
+
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileNameDisplay = document.getElementById('fileName');
+        const outputFormat = document.getElementById('outputFormat');
+        const convertBtn = document.getElementById('convertBtn');
+        const statusText = document.getElementById('statusText');
+        const downloadLink = document.getElementById('downloadLink');
+
+        let currentFile = null;
+        let currentDownloadUrl = null; // Track the URL for memory cleanup
+
+        // UI Interactions
+        dropzone.addEventListener('click', () => fileInput.click());
+        
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('drag-over');
+        });
+
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('drag-over');
+            if (e.dataTransfer.files.length) {
+                handleFileSelection(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handleFileSelection(e.target.files[0]);
+            }
+        });
+
+        function handleFileSelection(file) {
+            currentFile = file;
+            fileNameDisplay.textContent = `Selected: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+            
+            // Auto-select common output based on input
+            if (file.type.startsWith('video/')) outputFormat.value = 'mp4';
+            else if (file.type.startsWith('image/')) outputFormat.value = 'jpg';
+            else if (file.type.includes('pdf') || file.type.includes('document')) {
+                alert("Note: Document conversions require a backend server and are not supported in this client-side only version.");
+                return;
+            }
+
+            fileInfo.classList.remove('hidden');
+            convertBtn.classList.remove('hidden');
+            downloadLink.classList.add('hidden');
+            statusText.textContent = '';
+        }
+
+        convertBtn.addEventListener('click', async () => {
+            if (!currentFile) return;
+
+            convertBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            convertBtn.disabled = true;
+            statusText.textContent = 'Loading conversion engine...';
+
+            try {
+                if (!ffmpeg.isLoaded()) {
+                    await ffmpeg.load();
+                }
+
+                statusText.textContent = 'Processing file locally...';
+                
+                // Write file to FFmpeg's virtual file system
+                ffmpeg.FS('writeFile', currentFile.name, await fetchFile(currentFile));
+
+                const outName = `output.${outputFormat.value}`;
+                
+                // Run conversion command
+                await ffmpeg.run('-i', currentFile.name, outName);
+
+                // Read output
+                const data = ffmpeg.FS('readFile', outName);
+                
+                // 1. CLEANUP: Immediately delete files from FFmpeg's virtual filesystem to free RAM
+                ffmpeg.FS('unlink', currentFile.name);
+                ffmpeg.FS('unlink', outName);
+
+                // 2. CLEANUP: If a previous file was converted, wipe its URL from RAM
+                if (currentDownloadUrl) {
+                    URL.revokeObjectURL(currentDownloadUrl);
+                }
+                
+                // Create download link in browser RAM
+                const blob = new Blob([data.buffer], { type: getMimeType(outputFormat.value) });
+                currentDownloadUrl = URL.createObjectURL(blob);
+                
+                downloadLink.href = currentDownloadUrl;
+                downloadLink.download = `converted_${currentFile.name.split('.')[0]}.${outputFormat.value}`;
+                
+                statusText.textContent = 'Done! File downloaded.';
+                downloadLink.classList.remove('hidden');
+
+                // 3. AUTO-DOWNLOAD: Programmatically click the button for the user
+                downloadLink.click();
+
+            } catch (err) {
+                console.error(err);
+                statusText.textContent = 'An error occurred. Check the console.';
+            } finally {
+                convertBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                convertBtn.disabled = false;
+            }
+        });
+
+        // 4. CLEANUP: Force wipe the Blob from browser RAM if the user closes the tab or refreshes
+        window.addEventListener('beforeunload', () => {
+            if (currentDownloadUrl) {
+                URL.revokeObjectURL(currentDownloadUrl);
+            }
+        });
+
+        function getMimeType(ext) {
+            const types = {
+                'mp4': 'video/mp4',
+                'jpg': 'image/jpeg',
+                'png': 'image/png'
+            };
+            return types[ext] || 'application/octet-stream';
+        }
+    </script>
