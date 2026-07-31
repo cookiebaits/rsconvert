@@ -6,8 +6,13 @@
     <title>Ruinscams.com Private Converter</title>
     <!-- Tailwind for quick, clean styling -->
     <script src="https://cdn.tailwindcss.com"></script>
+    
     <!-- FFmpeg.wasm for client-side media conversion -->
     <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.0/dist/ffmpeg.min.js"></script>
+    
+    <!-- jsPDF for client-side document (TXT to PDF) conversion -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
     <style>
         body { background-color: #f3f4f6; }
         .drag-over { border-color: #3b82f6; background-color: #eff6ff; }
@@ -25,7 +30,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
             </svg>
             <p class="text-lg font-medium text-gray-700">Click or drag file to this area to convert</p>
-            <p class="text-sm text-gray-500 mt-1">Supports Videos, Audio & Images</p>
+            <p class="text-sm text-gray-500 mt-1">Supports Videos, Audio, Images & Text Documents</p>
             <input type="file" id="fileInput" class="hidden">
         </div>
 
@@ -73,7 +78,6 @@
         let currentFile = null;
         let currentDownloadUrl = null;
 
-        // FIXED: Removed the extra curly brace that was breaking the script
         dropzone.addEventListener('click', () => fileInput.click());
         dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('drag-over'); });
         dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
@@ -90,8 +94,9 @@
             currentFile = file;
             fileNameDisplay.textContent = `Selected: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
             
-            if (file.type.includes('pdf') || file.type.includes('document')) {
-                alert("Note: Document conversions require a backend server and are not supported in this client-side only version.");
+            // Allow text documents, but block complex Microsoft Office docs which need a server
+            if (file.type.includes('wordprocessing') || file.type.includes('spreadsheet') || file.name.endsWith('.docx') || file.name.endsWith('.xlsx')) {
+                alert("Note: Complex documents (DOCX, XLSX) require a backend server. We currently support Text/CSV/MD to PDF and other formats.");
                 return;
             }
 
@@ -122,6 +127,16 @@
                 </optgroup>
             `;
 
+            const docHTML = `
+                <optgroup label="Document Formats">
+                    <option value="pdf">Document (.pdf)</option>
+                    <option value="txt">Text (.txt)</option>
+                    <option value="md">Markdown (.md)</option>
+                </optgroup>
+            `;
+
+            const isTextFile = file.type.startsWith('text/') || file.name.endsWith('.txt') || file.name.endsWith('.md') || file.name.endsWith('.csv');
+
             if (file.type.startsWith('video/')) {
                 outputFormat.innerHTML = videoHTML + audioHTML + imageHTML;
                 outputFormat.value = 'mp4';
@@ -131,8 +146,11 @@
             } else if (file.type.startsWith('image/')) {
                 outputFormat.innerHTML = imageHTML;
                 outputFormat.value = 'jpg';
+            } else if (isTextFile) {
+                outputFormat.innerHTML = docHTML;
+                outputFormat.value = 'pdf';
             } else {
-                outputFormat.innerHTML = videoHTML + imageHTML + audioHTML;
+                outputFormat.innerHTML = videoHTML + imageHTML + audioHTML + docHTML;
             }
 
             fileInfo.classList.remove('hidden');
@@ -146,34 +164,51 @@
 
             convertBtn.classList.add('opacity-50', 'cursor-not-allowed');
             convertBtn.disabled = true;
-            statusText.textContent = 'Loading conversion engine... (This may take a moment)';
 
             try {
-                if (!ffmpeg.isLoaded()) await ffmpeg.load();
+                const isTextOutput = ['pdf', 'txt', 'md'].includes(outputFormat.value);
+                const isTextInput = currentFile.type.startsWith('text/') || currentFile.name.endsWith('.txt') || currentFile.name.endsWith('.md') || currentFile.name.endsWith('.csv');
 
-                statusText.textContent = 'Processing file locally...';
-                ffmpeg.FS('writeFile', currentFile.name, await fetchFile(currentFile));
+                // ROUTE 1: DOCUMENT CONVERSION (Uses jsPDF & Native Browser APIs)
+                if (isTextOutput && isTextInput) {
+                    statusText.textContent = 'Processing document natively...';
+                    const text = await currentFile.text();
+                    let blob;
 
-                const outName = `output.${outputFormat.value}`;
-                
-                await ffmpeg.run('-i', currentFile.name, outName);
+                    if (outputFormat.value === 'pdf') {
+                        const { jsPDF } = window.jspdf;
+                        const doc = new jsPDF();
+                        // Split text to fit within standard PDF margins
+                        const splitText = doc.splitTextToSize(text, 180);
+                        doc.text(splitText, 15, 15);
+                        blob = doc.output('blob');
+                    } else {
+                        blob = new Blob([text], { type: getMimeType(outputFormat.value) });
+                    }
 
-                const data = ffmpeg.FS('readFile', outName);
-                
-                ffmpeg.FS('unlink', currentFile.name);
-                ffmpeg.FS('unlink', outName);
+                    if (currentDownloadUrl) URL.revokeObjectURL(currentDownloadUrl);
+                    currentDownloadUrl = URL.createObjectURL(blob);
+                    triggerDownload(blob);
 
-                if (currentDownloadUrl) URL.revokeObjectURL(currentDownloadUrl);
-                
-                const blob = new Blob([data.buffer], { type: getMimeType(outputFormat.value) });
-                currentDownloadUrl = URL.createObjectURL(blob);
-                
-                downloadLink.href = currentDownloadUrl;
-                downloadLink.download = `converted_${currentFile.name.split('.')[0]}.${outputFormat.value}`;
-                
-                statusText.textContent = 'Done! File downloaded.';
-                downloadLink.classList.remove('hidden');
-                downloadLink.click();
+                // ROUTE 2: MEDIA CONVERSION (Uses FFmpeg.wasm)
+                } else {
+                    statusText.textContent = 'Loading media engine... (This may take a moment)';
+                    if (!ffmpeg.isLoaded()) await ffmpeg.load();
+
+                    statusText.textContent = 'Processing media file locally...';
+                    ffmpeg.FS('writeFile', currentFile.name, await fetchFile(currentFile));
+
+                    const outName = `output.${outputFormat.value}`;
+                    await ffmpeg.run('-i', currentFile.name, outName);
+
+                    const data = ffmpeg.FS('readFile', outName);
+                    
+                    ffmpeg.FS('unlink', currentFile.name);
+                    ffmpeg.FS('unlink', outName);
+
+                    const blob = new Blob([data.buffer], { type: getMimeType(outputFormat.value) });
+                    triggerDownload(blob);
+                }
 
             } catch (err) {
                 console.error(err);
@@ -184,6 +219,18 @@
             }
         });
 
+        function triggerDownload(blob) {
+            if (currentDownloadUrl) URL.revokeObjectURL(currentDownloadUrl);
+            currentDownloadUrl = URL.createObjectURL(blob);
+            
+            downloadLink.href = currentDownloadUrl;
+            downloadLink.download = `converted_${currentFile.name.split('.')[0]}.${outputFormat.value}`;
+            
+            statusText.textContent = 'Done! File downloaded.';
+            downloadLink.classList.remove('hidden');
+            downloadLink.click();
+        }
+
         window.addEventListener('beforeunload', () => {
             if (currentDownloadUrl) URL.revokeObjectURL(currentDownloadUrl);
         });
@@ -192,7 +239,8 @@
             const types = {
                 'mp4': 'video/mp4', 'webm': 'video/webm', 'mov': 'video/quicktime',
                 'mp3': 'audio/mpeg', 'wav': 'audio/wav',
-                'jpg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp', 'gif': 'image/gif'
+                'jpg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp', 'gif': 'image/gif',
+                'pdf': 'application/pdf', 'txt': 'text/plain', 'md': 'text/markdown'
             };
             return types[ext] || 'application/octet-stream';
         }
