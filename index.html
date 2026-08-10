@@ -3,313 +3,1329 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ruinscams.com Private Converter</title>
-    <!-- Tailwind for quick, clean styling -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- FFmpeg.wasm for media conversion -->
-    <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.0/dist/ffmpeg.min.js"></script>
-    
-    <!-- jsPDF for Text to PDF -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    
-    <!-- docx for Text to Word -->
-    <script src="https://unpkg.com/docx@7.8.2/build/index.js"></script>
-    
-    <!-- SheetJS for Reading/Writing Excel -->
-    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
-    
-    <!-- PptxGenJS for Text to PowerPoint -->
-    <script src="https://cdn.jsdelivr.net/gh/gitbrent/PptxGenJS@3.12.0/dist/pptxgen.bundle.js"></script>
-
-    <!-- Mammoth for Reading Word Documents -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.21/mammoth.browser.min.js"></script>
-
-    <!-- JSZip for Reading PowerPoint XML data -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-
+    <title>CookieClip Video Tools</title>
+    <!-- Required for SharedArrayBuffer on GitHub Pages -->
+    <script src="coi-serviceworker.js"></script> 
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        body { background-color: #f3f4f6; }
-        .drag-over { border-color: #3b82f6; background-color: #eff6ff; }
+        :root {
+            --bg-base: #0b0f19;
+            --bg-card: #121827;
+            --bg-panel: #1a2235;
+            --bg-input: #0e131f;
+            --border-color: #26334d;
+            --border-hover: #3b4d71;
+            --text-main: #f1f5f9;
+            --text-muted: #8e9bb0;
+            --accent-purple: #6346f6;
+            --accent-purple-hover: #7357ff;
+            --btn-purple: linear-gradient(135deg, #5b46f6, #7a5af8);
+            --success: #10b981;
+            --danger: #ef4444;
+            --radius-card: 16px;
+            --radius-panel: 12px;
+            --radius-btn: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        /* Centered Viewport Layout */
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2.5rem 1.5rem;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        /* Header (GifMaker Style) */
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2.75rem;
+            font-weight: 900;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .header h1 span.icon {
+            color: #f59e0b;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Segmented Navigation Tabs */
+        .tab-nav-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+
+        .tab-nav {
+            display: inline-flex;
+            background: var(--bg-card);
+            padding: 0.4rem;
+            border-radius: var(--radius-panel);
+            border: 1px solid var(--border-color);
+            gap: 0.5rem;
+        }
+
+        .tab-btn {
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            padding: 0.75rem 1.75rem;
+            border-radius: var(--radius-btn);
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background: var(--btn-purple);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(91, 70, 246, 0.4);
+        }
+
+        /* Views */
+        .view-section {
+            display: none;
+            width: 100%;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        /* Outer Centered Dashboard Container */
+        .card-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-card);
+            padding: 1.75rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            margin: 0 auto;
+        }
+
+        /* 2-Column Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 440px 1fr;
+            gap: 1.75rem;
+            align-items: start;
+        }
+
+        @media (max-width: 960px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Control Stack Panels */
+        .control-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .panel-box {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-panel);
+            padding: 1.25rem;
+        }
+
+        .panel-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #e2e8f0;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Form Elements */
+        label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+        }
+
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 0.75rem 0.9rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-btn);
+            color: var(--text-main);
+            font-size: 0.95rem;
+            transition: border-color 0.2s;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent-purple);
+            cursor: pointer;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-purple);
+        }
+
+        .btn {
+            background: var(--btn-purple);
+            color: white;
+            border: none;
+            padding: 0.85rem 1.25rem;
+            border-radius: var(--radius-btn);
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--accent-purple-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            background: #232d42;
+            color: #586885;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #232d42;
+            border: 1px solid var(--border-color);
+            color: #e2e8f0;
+        }
+        .btn-secondary:hover:not(:disabled) {
+            background: #2d3b59;
+            border-color: var(--accent-purple);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        /* Sticker Overlay Badges */
+        .overlay-badge-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+
+        .sticker-badge-btn {
+            background: #232d42;
+            border: 1px solid var(--border-color);
+            color: #d1d5db;
+            padding: 0.4rem 0.7rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .sticker-badge-btn:hover {
+            background: var(--accent-purple);
+            color: white;
+            border-color: var(--accent-purple);
+        }
+
+        /* Canvas Workspace */
+        .canvas-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        canvas {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16/9;
+            background-color: #0d111a;
+            background-image: 
+                linear-gradient(45deg, #182030 25%, transparent 25%), 
+                linear-gradient(-45deg, #182030 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #182030 75%), 
+                linear-gradient(-45deg, transparent 75%, #182030 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+            border-radius: var(--radius-panel);
+            border: 1px solid var(--border-color);
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        /* Right Side Emoji Quick Panel */
+        .emoji-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-panel);
+            padding: 1.25rem;
+        }
+
+        .emoji-flex-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .emoji-chip-btn {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.4rem 0.75rem;
+            border-radius: var(--radius-btn);
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .emoji-chip-btn:hover {
+            border-color: var(--accent-purple);
+            background: #1c263b;
+        }
+
+        .emoji-chip-btn span.copy-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        /* Title Generator Styles */
+        .title-result-card {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-btn);
+            padding: 0.85rem;
+            margin-top: 0.75rem;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .title-result-card:hover {
+            border-color: var(--accent-purple);
+            background: #151e30;
+        }
+
+        .title-text {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #f1f5f9;
+            line-height: 1.35;
+        }
+
+        .title-card-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .title-action-btn {
+            background: #232d42;
+            border: 1px solid var(--border-color);
+            color: #cbd5e1;
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .title-action-btn:hover {
+            background: var(--accent-purple);
+            color: white;
+            border-color: var(--accent-purple);
+        }
+
+        /* Checkbox & Helpers */
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            margin-top: 0.5rem;
+        }
+
+        .checkbox-row input {
+            accent-color: var(--accent-purple);
+            width: 16px;
+            height: 16px;
+        }
+
+        .help-text {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.4rem;
+        }
+
+        /* Security Pill & Progress */
+        .security-badge {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #34d399;
+            background: rgba(16, 185, 129, 0.1);
+            padding: 0.35rem 0.85rem;
+            border-radius: 999px;
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            margin-bottom: 1rem;
+        }
+
+        .meta-box {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            border-radius: var(--radius-btn);
+            margin-top: 1rem;
+            font-size: 0.85rem;
+        }
+
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.4rem;
+        }
+
+        #progress-container {
+            margin-top: 1rem;
+            display: none;
+        }
+
+        progress {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            appearance: none;
+            background: var(--bg-input);
+        }
+
+        progress::-webkit-progress-bar { background-color: var(--bg-input); }
+        progress::-webkit-progress-value { background-color: var(--accent-purple); }
+
+        .download-link {
+            display: block;
+            margin-top: 1rem;
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+            text-align: center;
+            padding: 0.85rem;
+            border-radius: var(--radius-btn);
+            border: 1px dashed var(--success);
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .slider-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-top: 0.25rem;
+        }
+
+        .slider-value {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #a5b4fc;
+            min-width: 48px;
+            text-align: right;
+        }
     </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-center p-6 text-gray-800">
+<body>
 
-    <div class="max-w-2xl w-full bg-white rounded-xl shadow-lg p-8">
-        <h1 class="text-3xl font-bold text-center mb-2">Private Converter</h1>
-        <p class="text-center text-gray-500 mb-8">100% Client-Side. No logging. Files never leave your browser.</p>
-
-        <!-- Dropzone -->
-        <div id="dropzone" class="border-4 border-dashed border-gray-300 rounded-lg p-12 text-center transition-colors cursor-pointer mb-6 hover:bg-gray-50">
-            <svg class="mx-auto h-12 w-12 text-gray-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-            </svg>
-            <p class="text-lg font-medium text-gray-700">Click or drag file to this area to convert</p>
-            <p class="text-sm text-gray-500 mt-1">Supports Videos, Audio, Images & All Documents (Word, Excel, PPT)</p>
-            <input type="file" id="fileInput" class="hidden">
+    <div class="app-container">
+        <!-- Header -->
+        <div class="header">
+            <h1><span class="icon">⚡</span> CookieClip Video Tools</h1>
+            <p>Generate high-CTR titles, thumbnails, and compress video clips directly in your browser.</p>
         </div>
 
-        <!-- File Info & Settings -->
-        <div id="fileInfo" class="hidden flex flex-col items-center bg-gray-50 p-4 rounded-lg mb-6">
-            <p id="fileName" class="font-semibold truncate w-full text-center"></p>
-            <div class="mt-4 flex items-center space-x-4">
-                <label class="text-sm font-medium">Convert to:</label>
-                <select id="outputFormat" class="border rounded px-3 py-1 bg-white"></select>
+        <!-- Navigation -->
+        <div class="tab-nav-wrapper">
+            <div class="tab-nav">
+                <button id="tab-thumbnail" class="tab-btn active">🖼️ Thumbnail Maker</button>
+                <button id="tab-compressor" class="tab-btn">🎥 Video Compressor</button>
             </div>
         </div>
 
-        <!-- Actions -->
-        <div class="flex flex-col items-center space-y-4">
-            <button id="convertBtn" class="hidden bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-all">
-                Convert File
-            </button>
-            <p id="statusText" class="text-sm font-medium text-blue-600"></p>
-            <a id="downloadLink" class="hidden bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-all">
-                Download Result
-            </a>
+        <!-- THUMBNAIL MAKER VIEW -->
+        <div id="thumbnail-view" class="view-section active">
+            <div class="card-container">
+                <div class="dashboard-grid">
+                    
+                    <!-- Controls Left Column -->
+                    <div class="control-stack">
+                        
+                        <div class="panel-box">
+                            <div class="panel-title">1. Background Source</div>
+                            <input type="file" id="thumb-bg-upload" accept="image/*">
+                            <label class="checkbox-row">
+                                <input type="checkbox" id="thumb-transparent">
+                                Transparent Background (No Dark Fill)
+                            </label>
+                        </div>
+
+                        <!-- NEW: VIRAL AI TITLE GENERATOR PANEL -->
+                        <div class="panel-box">
+                            <div class="panel-title">🤖 Viral AI Title Generator</div>
+                            <div style="display: flex; flex-direction: column; gap: 0.6rem;">
+                                <label>Enter Your Topic / Idea</label>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <input type="text" id="title-idea-input" placeholder="e.g., traveling top 5, phone scam, M2 Mac review">
+                                    <button id="generate-titles-btn" class="btn btn-secondary" style="width: auto; white-space: nowrap; padding: 0 1rem;">Generate</button>
+                                </div>
+                                <p class="help-text">Uses structure analysis from top YouTube channels to create high-CTR titles.</p>
+                                
+                                <div id="title-results-container" style="display: none; margin-top: 0.5rem;">
+                                    <!-- Dynamic Titles Appear Here -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="panel-box">
+                            <div class="panel-title">2. Text & Font Controls</div>
+                            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                                <div>
+                                    <label>Preset Hook</label>
+                                    <select id="thumb-preset">
+                                        <option value="">-- Custom Input --</option>
+                                        <option value="SCAM EXPOSED!|WATCH THIS FIRST">Scam Exposed!</option>
+                                        <option value="I WAS WRONG.|THE TRUTH!">I Was Wrong / The Truth</option>
+                                        <option value="DO NOT BUY THIS!|100% HONEST REVIEW">Do Not Buy This!</option>
+                                        <option value="THEY TRIED TO HIDE THIS|🚨🚨🚨">They Tried to Hide This</option>
+                                    </select>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                                    <div>
+                                        <label>Top Text</label>
+                                        <input type="text" id="thumb-text-top" placeholder="I WAS WRONG">
+                                    </div>
+                                    <div>
+                                        <label>Bottom Text</label>
+                                        <input type="text" id="thumb-text-bottom" placeholder="THE TRUTH">
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label>Font Size</label>
+                                    <div class="slider-row">
+                                        <input type="range" id="font-size-slider" min="50" max="220" value="130">
+                                        <span id="font-size-val" class="slider-value">130px</span>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label>Font Color</label>
+                                    <select id="thumb-text-color">
+                                        <option value="#FFFF00">Viral Yellow</option>
+                                        <option value="#FFFFFF">Pure White</option>
+                                        <option value="#00FF00">Neon Green</option>
+                                        <option value="#FF0000">Alert Red</option>
+                                    </select>
+                                </div>
+                                <label class="checkbox-row">
+                                    <input type="checkbox" id="thumb-border">
+                                    Red Clickbait Frame Border
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="panel-box">
+                            <div class="panel-title">3. Draggable Overlays (Click to Add)</div>
+                            <div class="overlay-badge-grid">
+                                <button class="sticker-badge-btn" data-sticker="arrow">➡️ Red Arrow</button>
+                                <button class="sticker-badge-btn" data-sticker="arrow_curved">↪️ Curved Arrow</button>
+                                <button class="sticker-badge-btn" data-sticker="circle">⭕ Red Circle</button>
+                                <button class="sticker-badge-btn" data-sticker="box">🟥 Red Box</button>
+                                <button class="sticker-badge-btn" data-sticker="shock">😱 Shocked</button>
+                                <button class="sticker-badge-btn" data-sticker="mindblown">🤯 Mindblown</button>
+                                <button class="sticker-badge-btn" data-sticker="fire">🔥 Fire</button>
+                                <button class="sticker-badge-btn" data-sticker="money">💰 Money</button>
+                                <button class="sticker-badge-btn" data-sticker="question">❓ Question</button>
+                                <button class="sticker-badge-btn" data-sticker="cross">❌ Red X</button>
+                                <button class="sticker-badge-btn" data-sticker="siren">🚨 Siren</button>
+                                <button class="sticker-badge-btn" data-sticker="100">💯 100</button>
+                                <button class="sticker-badge-btn" data-sticker="skull">💀 Skull</button>
+                                <button class="sticker-badge-btn" data-sticker="clown">🤡 Clown</button>
+                                <button class="sticker-badge-btn" data-sticker="eyes">👀 Eyes</button>
+                                <button class="sticker-badge-btn" data-sticker="verified">✔️ Verified</button>
+                                <button class="sticker-badge-btn" data-sticker="crown">👑 Crown</button>
+                            </div>
+
+                            <div style="margin-top: 1rem;">
+                                <label id="selected-overlay-label">Overlay Scale (Active/Selected)</label>
+                                <div class="slider-row">
+                                    <input type="range" id="overlay-size-slider" min="20" max="300" value="100">
+                                    <span id="overlay-size-val" class="slider-value">100%</span>
+                                </div>
+                            </div>
+
+                            <p class="help-text">Click/drag items on canvas to move & resize them. Double-click an item to delete it.</p>
+                        </div>
+
+                        <button id="download-thumb-btn" class="btn btn-success">⬇️ Download Thumbnail (PNG)</button>
+                    </div>
+
+                    <!-- Preview & Emoji Panel Right Column -->
+                    <div class="canvas-container">
+                        <canvas id="thumb-canvas" width="1280" height="720"></canvas>
+                        
+                        <div class="emoji-panel">
+                            <div class="panel-title" style="margin-bottom: 0.75rem;">Quick Emojis (Click to Copy)</div>
+                            <div class="emoji-flex-grid">
+                                <button class="emoji-chip-btn" data-emoji="🚨">🚨 <span class="copy-label">Copy</span></button>
+                                <button class="emoji-chip-btn" data-emoji="😱">😱 <span class="copy-label">Copy</span></button>
+                                <button class="emoji-chip-btn" data-emoji="🤯">🤯 <span class="copy-label">Copy</span></button>
+                                <button class="emoji-chip-btn" data-emoji="🔥">🔥 <span class="copy-label">Copy</span></button>
+                                <button class="emoji-chip-btn" data-emoji="🛑">🛑 <span class="copy-label">Copy</span></button>
+                                <button class="emoji-chip-btn" data-emoji="⚠️">⚠️ <span class="copy-label">Copy</span></button>
+                                <button class="emoji-chip-btn" data-emoji="💸">💸 <span class="copy-label">Copy</span></button>
+                                <button class="emoji-chip-btn" data-emoji="📉">📉 <span class="copy-label">Copy</span></button>
+                                <button class="emoji-chip-btn" data-emoji="📈">📈 <span class="copy-label">Copy</span></button>
+                                <button class="emoji-chip-btn" data-emoji="❌">❌ <span class="copy-label">Copy</span></button>
+                                <button class="emoji-chip-btn" data-emoji="🔴">🔴 <span class="copy-label">Copy</span></button>
+                                <button class="emoji-chip-btn" data-emoji="💀">💀 <span class="copy-label">Copy</span></button>
+                                <button class="emoji-chip-btn" data-emoji="🤡">🤡 <span class="copy-label">Copy</span></button>
+                                <button class="emoji-chip-btn" data-emoji="👀">👀 <span class="copy-label">Copy</span></button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
         </div>
+
+        <!-- VIDEO COMPRESSOR VIEW -->
+        <div id="compressor-view" class="view-section">
+            <div class="card-container" style="max-width: 650px; margin: 0 auto;">
+                <div style="text-align: center;">
+                    <span class="security-badge">🔒 Private Offline In-Memory Processing</span>
+                    <h2 style="font-size: 1.5rem; margin-bottom: 1.5rem;">Browser Video Compressor</h2>
+                </div>
+
+                <div class="panel-box">
+                    <label>Select Source Video</label>
+                    <input type="file" id="uploader" accept="video/*">
+
+                    <div id="video-meta-info" class="meta-box" style="display:none;">
+                        <div class="meta-row"><span>Resolution:</span> <strong id="meta-res">--</strong></div>
+                        <div class="meta-row"><span>Duration:</span> <strong id="meta-duration">--</strong></div>
+                        <div class="meta-row" style="margin-top: 0.5rem; color: #a5b4fc;">
+                            <span>Est. Compressed Size:</span> <strong id="est-size-value">--</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-box" style="margin-top: 1rem;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                        <div>
+                            <label>Trim Start (Sec)</label>
+                            <input type="number" id="trim-start" value="0" min="0" step="0.1">
+                        </div>
+                        <div>
+                            <label>Trim End (Sec)</label>
+                            <input type="number" id="trim-end" value="0" min="0" step="0.1">
+                        </div>
+                    </div>
+                </div>
+
+                <button id="convert-btn" class="btn" style="margin-top: 1.25rem;" disabled>Loading FFmpeg Engine...</button>
+
+                <div id="progress-container">
+                    <p id="status-text" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.4rem;">Compressing...</p>
+                    <progress id="progress-bar" value="0" max="100"></progress>
+                </div>
+
+                <a id="download-link" class="download-link" style="display: none;" href="#" download="cookieclip_compressed.mp4">⬇️ Save Compressed Video</a>
+                <p id="message" style="text-align: center; margin-top: 1rem; color: var(--text-muted); font-size: 0.85rem;"></p>
+            </div>
+        </div>
+
     </div>
 
-    <script>
-        const { createFFmpeg, fetchFile } = FFmpeg;
-        
-        const ffmpeg = createFFmpeg({ 
-            log: true, 
-            mainName: 'main',
-            corePath: 'https://unpkg.com/@ffmpeg/core-st@0.11.1/dist/ffmpeg-core.js' 
+    <script type="module">
+        import { FFmpeg } from 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js';
+        import { fetchFile, toBlobURL } from 'https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js';
+
+        // ==========================================
+        // TAB NAVIGATION
+        // ==========================================
+        const tabCompressor = document.getElementById('tab-compressor');
+        const tabThumbnail = document.getElementById('tab-thumbnail');
+        const viewCompressor = document.getElementById('compressor-view');
+        const viewThumbnail = document.getElementById('thumbnail-view');
+
+        tabThumbnail.addEventListener('click', () => {
+            tabThumbnail.classList.add('active');
+            tabCompressor.classList.remove('active');
+            viewThumbnail.classList.add('active');
+            viewCompressor.classList.remove('active');
+            drawThumbnail();
         });
 
-        const dropzone = document.getElementById('dropzone');
-        const fileInput = document.getElementById('fileInput');
-        const fileInfo = document.getElementById('fileInfo');
-        const fileNameDisplay = document.getElementById('fileName');
-        const outputFormat = document.getElementById('outputFormat');
-        const convertBtn = document.getElementById('convertBtn');
-        const statusText = document.getElementById('statusText');
-        const downloadLink = document.getElementById('downloadLink');
-
-        let currentFile = null;
-        let currentDownloadUrl = null;
-
-        dropzone.addEventListener('click', () => fileInput.click());
-        dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('drag-over'); });
-        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
-        dropzone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropzone.classList.remove('drag-over');
-            if (e.dataTransfer.files.length) handleFileSelection(e.dataTransfer.files[0]);
-        });
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length) handleFileSelection(e.target.files[0]);
+        tabCompressor.addEventListener('click', () => {
+            tabCompressor.classList.add('active');
+            tabThumbnail.classList.remove('active');
+            viewCompressor.classList.add('active');
+            viewThumbnail.classList.remove('active');
         });
 
-        function handleFileSelection(file) {
-            currentFile = file;
-            fileNameDisplay.textContent = `Selected: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
-            
-            outputFormat.innerHTML = ''; 
+        // ==========================================
+        // VIRAL AI TITLE GENERATOR ENGINE (API-FREE)
+        // ==========================================
+        const titleIdeaInput = document.getElementById('title-idea-input');
+        const generateTitlesBtn = document.getElementById('generate-titles-btn');
+        const titleResultsContainer = document.getElementById('title-results-container');
 
-            const videoHTML = `<optgroup label="Video Formats"><option value="mp4">Video (.mp4)</option><option value="webm">Video (.webm)</option><option value="mov">Video (.mov)</option></optgroup>`;
-            const audioHTML = `<optgroup label="Audio Formats"><option value="mp3">Audio (.mp3)</option><option value="wav">Audio (.wav)</option></optgroup>`;
-            const imageHTML = `<optgroup label="Image Formats"><option value="jpg">Image (.jpg)</option><option value="png">Image (.png)</option><option value="webp">Image (.webp)</option><option value="gif">Animated (.gif)</option></optgroup>`;
-            const docHTML = `
-                <optgroup label="Document Formats">
-                    <option value="pdf">Document (.pdf)</option>
-                    <option value="docx">Word (.docx)</option>
-                    <option value="xlsx">Excel (.xlsx)</option>
-                    <option value="pptx">PowerPoint (.pptx)</option>
-                    <option value="txt">Text (.txt)</option>
-                    <option value="md">Markdown (.md)</option>
-                </optgroup>
-            `;
+        const TitleEngine = {
+            templates: {
+                listicle: [
+                    "{COUNT} {TOPIC} You Actually Need to {ACTION} in {YEAR}",
+                    "Top {COUNT} {TOPIC} (Ranked From Worst to Best)",
+                    "I Tested {COUNT} {TOPIC} - Here’s the Clear Winner",
+                    "{COUNT} Essential {TOPIC} Every {AUDIENCE} Should Know",
+                    "The Only {COUNT} {TOPIC} You'll Ever Need"
+                ],
+                scam: [
+                    "The Truth About {TOPIC} (What They Don't Tell You)",
+                    "Do NOT Try {TOPIC} Until You Watch This",
+                    "I Exposed the Biggest {TOPIC} Scam - Here's How",
+                    "Why Most People Are Getting Fooled By {TOPIC}",
+                    "The Dark Side of {TOPIC} Nobody Talks About"
+                ],
+                challenge: [
+                    "I Tried {TOPIC} For 7 Days - Here's What Happened",
+                    "Can You Actually {ACTION} With {TOPIC}?",
+                    "I Spent 24 Hours Testing {TOPIC}",
+                    "What Happens When You {ACTION} {TOPIC} Every Day?",
+                    "Testing Viral {TOPIC} Hacks to See If They Actually Work"
+                ],
+                review: [
+                    "{TOPIC} Review: Is It Still Worth It in {YEAR}?",
+                    "Don't Buy {TOPIC} Until You See This Review",
+                    "The Honest Truth About {TOPIC} After 30 Days",
+                    "Is {TOPIC} Actually Worth the Hype?",
+                    "I Bought the Most Popular {TOPIC} So You Don't Have To"
+                ],
+                howTo: [
+                    "How to Master {TOPIC} (Step-by-Step Guide)",
+                    "The Secret to {TOPIC} That Changed Everything",
+                    "How I Improved My {TOPIC} in Under 10 Minutes",
+                    "The Only {TOPIC} Tutorial You'll Ever Need",
+                    "Stop Doing {TOPIC} Wrong! (Do This Instead)"
+                ],
+                general: [
+                    "How {TOPIC} Changed Everything I Thought I Knew",
+                    "The Ultimate Guide to {TOPIC} in {YEAR}",
+                    "Why Everyone Is Talking About {TOPIC}",
+                    "I Finally Figured Out {TOPIC}",
+                    "What No One Tells You About {TOPIC}"
+                ]
+            },
 
-            const officeExtensions = ['.docx', '.xlsx', '.pptx', '.doc', '.xls', '.ppt'];
-            const isDocFile = file.type.startsWith('text/') || 
-                              file.name.endsWith('.txt') || 
-                              file.name.endsWith('.md') || 
-                              file.name.endsWith('.csv') ||
-                              officeExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
+            detectIntent(rawInput) {
+                const input = rawInput.toLowerCase();
+                if (/\bscam\b|\bwarning\b|\bexposed\b|\bfail\b|\bdont\b|\bavoid\b/.test(input)) return 'scam';
+                if (/\btried\b|\bchallenge\b|\b24 hours\b|\b7 days\b|\b30 days\b|\bspent\b/.test(input)) return 'challenge';
+                if (/\breview\b|\bvs\b|\bworth\b|\bbuy\b|\bproduct\b/.test(input)) return 'review';
+                if (/\bhow to\b|\bguide\b|\btutorial\b|\bmaster\b|\blearn\b/.test(input)) return 'howTo';
+                if (/\b\d+\b/.test(input) || /\btop\b/.test(input) || /\bbest\b/.test(input)) return 'listicle';
+                return 'general';
+            },
 
-            if (file.type.startsWith('video/')) {
-                outputFormat.innerHTML = videoHTML + audioHTML + imageHTML;
-                outputFormat.value = 'mp4';
-            } else if (file.type.startsWith('audio/')) {
-                outputFormat.innerHTML = audioHTML;
-                outputFormat.value = 'mp3';
-            } else if (file.type.startsWith('image/')) {
-                outputFormat.innerHTML = imageHTML;
-                outputFormat.value = 'jpg';
-            } else if (isDocFile) {
-                outputFormat.innerHTML = docHTML;
-                outputFormat.value = 'pdf'; // Defaults to PDF
-            } else {
-                outputFormat.innerHTML = videoHTML + imageHTML + audioHTML + docHTML;
+            cleanTopic(rawInput) {
+                const numMatch = rawInput.match(/\b\d+\b/);
+                let count = numMatch ? numMatch[0] : '5';
+
+                let cleaned = rawInput
+                    .replace(/\b(top|best|5|10|3|7|100|my|the|a|an|how|to|for|in|about)\b/gi, '')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+
+                // Niche term enhancer
+                const lower = cleaned.toLowerCase();
+                if (lower === 'traveling' || lower === 'travel') cleaned = 'Travel Spots';
+                else if (lower === 'food' || lower === 'eating') cleaned = 'Foods';
+                else if (lower === 'phone' || lower === 'call') cleaned = 'Phone Scams';
+                else if (!cleaned) cleaned = 'This Topic';
+
+                // Capitalize Title Case
+                cleaned = cleaned.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+
+                return { topic: cleaned, count };
+            },
+
+            generate(rawInput) {
+                if (!rawInput || !rawInput.trim()) return [];
+                
+                const intent = this.detectIntent(rawInput);
+                const { topic, count } = this.cleanTopic(rawInput);
+                const currentYear = new Date().getFullYear();
+
+                const actions = ["Try", "Use", "Visit", "Experience", "Master"];
+                const audiences = ["Beginner", "Creator", "Traveler", "Pro"];
+
+                const randomAction = actions[Math.floor(Math.random() * actions.length)];
+                const randomAudience = audiences[Math.floor(Math.random() * audiences.length)];
+
+                let pool = [...this.templates[intent]];
+                if (intent !== 'general') pool = pool.concat(this.templates['general']);
+
+                // Shuffle & pick top 3
+                const shuffled = pool.sort(() => 0.5 - Math.random());
+                const selected = shuffled.slice(0, 3);
+
+                return selected.map(tpl => {
+                    return tpl
+                        .replace(/{TOPIC}/g, topic)
+                        .replace(/{COUNT}/g, count)
+                        .replace(/{YEAR}/g, currentYear)
+                        .replace(/{ACTION}/g, randomAction)
+                        .replace(/{AUDIENCE}/g, randomAudience);
+                });
             }
+        };
 
-            fileInfo.classList.remove('hidden');
-            convertBtn.classList.remove('hidden');
-            downloadLink.classList.add('hidden');
-            statusText.textContent = '';
+        generateTitlesBtn.addEventListener('click', () => {
+            const rawIdea = titleIdeaInput.value;
+            const titles = TitleEngine.generate(rawIdea);
+            
+            if (titles.length === 0) return alert("Please enter a topic or keyword first!");
+
+            titleResultsContainer.innerHTML = '';
+            titles.forEach((title, idx) => {
+                const card = document.createElement('div');
+                card.className = 'title-result-card';
+                
+                // Split title into two logical halves for Top & Bottom text if used on thumbnail
+                const words = title.split(' ');
+                const mid = Math.ceil(words.length / 2);
+                const topText = words.slice(0, mid).join(' ');
+                const bottomText = words.slice(mid).join(' ');
+
+                card.innerHTML = `
+                    <div class="title-text">${title}</div>
+                    <div class="title-card-actions">
+                        <button class="title-action-btn copy-title-btn">📋 Copy Title</button>
+                        <button class="title-action-btn use-thumb-btn">🖼️ Use on Thumbnail</button>
+                    </div>
+                `;
+
+                // Copy Title Action
+                card.querySelector('.copy-title-btn').addEventListener('click', async (e) => {
+                    await navigator.clipboard.writeText(title);
+                    e.target.innerText = '✅ Copied!';
+                    setTimeout(() => { e.target.innerText = '📋 Copy Title'; }, 1200);
+                });
+
+                // Auto Populate Thumbnail Generator Action
+                card.querySelector('.use-thumb-btn').addEventListener('click', () => {
+                    thumbTextTop.value = topText;
+                    thumbTextBottom.value = bottomText;
+                    drawThumbnail();
+                    card.querySelector('.use-thumb-btn').innerText = '✅ Applied!';
+                    setTimeout(() => { card.querySelector('.use-thumb-btn').innerText = '🖼️ Use on Thumbnail'; }, 1200);
+                });
+
+                titleResultsContainer.appendChild(card);
+            });
+
+            titleResultsContainer.style.display = 'block';
+        });
+
+        // Also trigger generator on 'Enter' key in input
+        titleIdeaInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') generateTitlesBtn.click();
+        });
+
+
+        // ==========================================
+        // THUMBNAIL ENGINE & DRAG SYSTEM
+        // ==========================================
+        const canvas = document.getElementById('thumb-canvas');
+        const ctx = canvas.getContext('2d');
+        const thumbBgUpload = document.getElementById('thumb-bg-upload');
+        const thumbTransparent = document.getElementById('thumb-transparent');
+        const thumbPreset = document.getElementById('thumb-preset');
+        const thumbTextTop = document.getElementById('thumb-text-top');
+        const thumbTextBottom = document.getElementById('thumb-text-bottom');
+        const thumbTextColor = document.getElementById('thumb-text-color');
+        const thumbBorder = document.getElementById('thumb-border');
+        const fontSizeSlider = document.getElementById('font-size-slider');
+        const fontSizeVal = document.getElementById('font-size-val');
+        const overlaySizeSlider = document.getElementById('overlay-size-slider');
+        const overlaySizeVal = document.getElementById('overlay-size-val');
+        const selectedOverlayLabel = document.getElementById('selected-overlay-label');
+        const downloadThumbBtn = document.getElementById('download-thumb-btn');
+
+        let bgImage = null;
+        let activeOverlays = [];
+        let isDragging = false;
+        let selectedObj = null;
+
+        const overlayDefs = {
+            'arrow': { type: 'text', content: '➡️', size: 240, label: 'Red Arrow' },
+            'arrow_curved': { type: 'text', content: '↪️', size: 240, label: 'Curved Arrow' },
+            'circle': { type: 'circle', radius: 140, label: 'Red Circle' },
+            'box': { type: 'box', size: 240, label: 'Red Box' },
+            'shock': { type: 'text', content: '😱', size: 240, label: 'Shocked Face' },
+            'mindblown': { type: 'text', content: '🤯', size: 240, label: 'Mindblown' },
+            'fire': { type: 'text', content: '🔥', size: 240, label: 'Fire' },
+            'money': { type: 'text', content: '💰', size: 240, label: 'Money' },
+            'question': { type: 'text', content: '❓', size: 240, label: 'Question Mark' },
+            'cross': { type: 'text', content: '❌', size: 240, label: 'Red X' },
+            'siren': { type: 'text', content: '🚨', size: 240, label: 'Siren' },
+            '100': { type: 'text', content: '💯', size: 240, label: '100' },
+            'skull': { type: 'text', content: '💀', size: 240, label: 'Skull' },
+            'clown': { type: 'text', content: '🤡', size: 240, label: 'Clown' },
+            'eyes': { type: 'text', content: '👀', size: 240, label: 'Eyes' },
+            'verified': { type: 'text', content: '✔️', size: 240, label: 'Verified Check' },
+            'crown': { type: 'text', content: '👑', size: 240, label: 'Crown' }
+        };
+
+        // Add Sticker Event
+        document.querySelectorAll('.sticker-badge-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const key = btn.getAttribute('data-sticker');
+                if (overlayDefs[key]) {
+                    const newObj = {
+                        id: Date.now(),
+                        defId: key,
+                        x: canvas.width / 2,
+                        y: canvas.height / 2,
+                        scale: 1.0
+                    };
+                    activeOverlays.push(newObj);
+                    setSelectedOverlay(newObj);
+                    drawThumbnail();
+                }
+            });
+        });
+
+        // Quick Emoji Copy Event
+        document.querySelectorAll('.emoji-chip-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const emoji = btn.getAttribute('data-emoji');
+                try {
+                    await navigator.clipboard.writeText(emoji);
+                    const label = btn.querySelector('.copy-label');
+                    label.innerText = 'Copied!';
+                    setTimeout(() => { label.innerText = 'Copy'; }, 1200);
+                } catch(e) {}
+            });
+        });
+
+        function setSelectedOverlay(obj) {
+            selectedObj = obj;
+            if (obj) {
+                const def = overlayDefs[obj.defId];
+                selectedOverlayLabel.innerText = `Overlay Scale (${def.label})`;
+                overlaySizeSlider.value = Math.round((obj.scale || 1.0) * 100);
+                overlaySizeVal.innerText = `${overlaySizeSlider.value}%`;
+            } else {
+                selectedOverlayLabel.innerText = `Overlay Scale (Select an item)`;
+            }
         }
 
-        convertBtn.addEventListener('click', async () => {
-            if (!currentFile) return;
+        overlaySizeSlider.addEventListener('input', () => {
+            let targetObj = selectedObj;
+            if (!targetObj && activeOverlays.length > 0) {
+                targetObj = activeOverlays[activeOverlays.length - 1];
+                setSelectedOverlay(targetObj);
+            }
+            if (targetObj) {
+                targetObj.scale = parseFloat(overlaySizeSlider.value) / 100;
+                overlaySizeVal.innerText = `${overlaySizeSlider.value}%`;
+                drawThumbnail();
+            }
+        });
 
-            convertBtn.classList.add('opacity-50', 'cursor-not-allowed');
-            convertBtn.disabled = true;
+        fontSizeSlider.addEventListener('input', () => {
+            fontSizeVal.innerText = `${fontSizeSlider.value}px`;
+            drawThumbnail();
+        });
 
-            try {
-                const isTextOutput = ['pdf', 'txt', 'md', 'docx', 'xlsx', 'pptx'].includes(outputFormat.value);
-                const isDocInput = Array.from(outputFormat.options).some(opt => opt.parentElement.label === "Document Formats") && document.querySelector('optgroup[label="Document Formats"]') != null && outputFormat.innerHTML.includes('Document Formats');
+        // Canvas Pointer Events
+        canvas.addEventListener('pointerdown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
 
-                // ROUTE 1: DOCUMENT READING & GENERATION
-                if (isTextOutput && isDocInput && !currentFile.type.startsWith('video/') && !currentFile.type.startsWith('image/') && !currentFile.type.startsWith('audio/')) {
-                    statusText.textContent = 'Extracting data from document...';
-                    
-                    let text = "";
-                    let isSpreadsheet = false;
+            let hitFound = false;
 
-                    // --- STEP 1: EXTRACT TEXT FROM INPUT ---
-                    const filenameLower = currentFile.name.toLowerCase();
-                    
-                    if (filenameLower.endsWith('.docx')) {
-                        const arrayBuffer = await currentFile.arrayBuffer();
-                        const result = await mammoth.extractRawText({ arrayBuffer: arrayBuffer });
-                        text = result.value;
-                    
-                    } else if (filenameLower.endsWith('.xlsx') || filenameLower.endsWith('.csv')) {
-                        const arrayBuffer = await currentFile.arrayBuffer();
-                        const wb = XLSX.read(arrayBuffer, { type: 'array' });
-                        const wsname = wb.SheetNames[0];
-                        text = XLSX.utils.sheet_to_csv(wb.Sheets[wsname]);
-                        isSpreadsheet = true;
-                    
-                    } else if (filenameLower.endsWith('.pptx')) {
-                        const arrayBuffer = await currentFile.arrayBuffer();
-                        const zip = await JSZip.loadAsync(arrayBuffer);
-                        let slideText = [];
-                        
-                        // Loop through PPTX XML files to pull raw slide text
-                        for (const [filename, file] of Object.entries(zip.files)) {
-                            if (filename.startsWith('ppt/slides/slide') && filename.endsWith('.xml')) {
-                                const xmlText = await file.async("text");
-                                const matches = xmlText.match(/<a:t>([\s\S]*?)<\/a:t>/g);
-                                if (matches) {
-                                    slideText.push(matches.map(m => m.replace(/<\/?a:t>/g, '')).join(' '));
-                                }
-                            }
-                        }
-                        text = slideText.join('\n\n--- Slide Break ---\n\n');
-                    
-                    } else {
-                        // Standard TXT, MD
-                        text = await currentFile.text();
-                    }
+            for (let i = activeOverlays.length - 1; i >= 0; i--) {
+                const obj = activeOverlays[i];
+                const def = overlayDefs[obj.defId];
+                const currentScale = obj.scale || 1.0;
+                let hit = false;
+                
+                if (def.type === 'text' && Math.abs(mouseX - obj.x) < (def.size * currentScale)/1.5 && Math.abs(mouseY - obj.y) < (def.size * currentScale)/1.5) hit = true;
+                if (def.type === 'circle' && Math.abs(mouseX - obj.x) < (def.radius * currentScale) && Math.abs(mouseY - obj.y) < (def.radius * currentScale)) hit = true;
+                if (def.type === 'box' && Math.abs(mouseX - obj.x) < (def.size * currentScale)/2 && Math.abs(mouseY - obj.y) < (def.size * currentScale)/2) hit = true;
 
-                    statusText.textContent = 'Generating new document format...';
-                    let blob;
+                if (hit) {
+                    isDragging = true;
+                    setSelectedOverlay(obj);
+                    activeOverlays.splice(i, 1);
+                    activeOverlays.push(obj);
+                    canvas.setPointerCapture(e.pointerId);
+                    hitFound = true;
+                    break;
+                }
+            }
 
-                    // --- STEP 2: BUILD THE OUTPUT ---
-                    if (outputFormat.value === 'pdf') {
-                        const { jsPDF } = window.jspdf;
-                        const doc = new jsPDF();
-                        const splitText = doc.splitTextToSize(text, 180);
-                        doc.text(splitText, 15, 15);
-                        blob = doc.output('blob');
-                    
-                    } else if (outputFormat.value === 'docx') {
-                        const doc = new docx.Document({
-                            sections: [{
-                                children: text.split('\n').map(line => new docx.Paragraph({
-                                    children: [new docx.TextRun(line)]
-                                }))
-                            }]
-                        });
-                        blob = await docx.Packer.toBlob(doc);
-                        
-                    } else if (outputFormat.value === 'xlsx') {
-                        let wb;
-                        if (isSpreadsheet || filenameLower.endsWith('.csv')) {
-                            wb = XLSX.read(text, { type: 'string' });
-                        } else {
-                            const rows = text.split('\n').map(line => [line]);
-                            const ws = XLSX.utils.aoa_to_sheet(rows);
-                            wb = XLSX.utils.book_new();
-                            XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
-                        }
-                        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-                        blob = new Blob([wbout], { type: getMimeType('xlsx') });
+            if (!hitFound) {
+                setSelectedOverlay(null);
+            }
+            drawThumbnail();
+        });
 
-                    } else if (outputFormat.value === 'pptx') {
-                        let pptx = new PptxGenJS();
-                        let slide = pptx.addSlide();
-                        slide.addText(text.substring(0, 4000), { x: 0.5, y: 0.5, w: '90%', h: '90%', align: 'left', valign: 'top' });
-                        blob = await pptx.write({ outputType: "blob" });
+        canvas.addEventListener('pointermove', (e) => {
+            if (!isDragging || !selectedObj) return;
+            const rect = canvas.getBoundingClientRect();
+            selectedObj.x = (e.clientX - rect.left) * (canvas.width / rect.width);
+            selectedObj.y = (e.clientY - rect.top) * (canvas.height / rect.height);
+            drawThumbnail();
+        });
 
-                    } else {
-                        // Output as raw TXT or MD
-                        blob = new Blob([text], { type: getMimeType(outputFormat.value) });
-                    }
+        const releasePointer = (e) => {
+            isDragging = false;
+            try { canvas.releasePointerCapture(e.pointerId); } catch(e){}
+        };
+        canvas.addEventListener('pointerup', releasePointer);
+        canvas.addEventListener('pointercancel', releasePointer);
 
-                    triggerDownload(blob);
+        canvas.addEventListener('dblclick', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
 
-                // ROUTE 2: MEDIA CONVERSION (FFmpeg.wasm)
-                } else {
-                    statusText.textContent = 'Loading media engine... (This may take a moment)';
-                    if (!ffmpeg.isLoaded()) await ffmpeg.load();
+            for (let i = activeOverlays.length - 1; i >= 0; i--) {
+                const obj = activeOverlays[i];
+                const def = overlayDefs[obj.defId];
+                const currentScale = obj.scale || 1.0;
+                let hit = false;
+                if (def.type === 'text' && Math.abs(mouseX - obj.x) < (def.size * currentScale)/1.5 && Math.abs(mouseY - obj.y) < (def.size * currentScale)/1.5) hit = true;
+                if (def.type === 'circle' && Math.abs(mouseX - obj.x) < (def.radius * currentScale) && Math.abs(mouseY - obj.y) < (def.radius * currentScale)) hit = true;
+                if (def.type === 'box' && Math.abs(mouseX - obj.x) < (def.size * currentScale)/2 && Math.abs(mouseY - obj.y) < (def.size * currentScale)/2) hit = true;
 
-                    statusText.textContent = 'Processing media file locally...';
-                    ffmpeg.FS('writeFile', currentFile.name, await fetchFile(currentFile));
+                if (hit) {
+                    if (selectedObj === obj) setSelectedOverlay(null);
+                    activeOverlays.splice(i, 1);
+                    drawThumbnail();
+                    break;
+                }
+            }
+        });
 
-                    const outName = `output.${outputFormat.value}`;
-                    await ffmpeg.run('-i', currentFile.name, outName);
+        thumbBgUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                const img = new Image();
+                img.onload = () => { bgImage = img; drawThumbnail(); };
+                img.src = evt.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
 
-                    const data = ffmpeg.FS('readFile', outName);
-                    
-                    ffmpeg.FS('unlink', currentFile.name);
-                    ffmpeg.FS('unlink', outName);
+        thumbPreset.addEventListener('change', (e) => {
+            if (e.target.value) {
+                const parts = e.target.value.split('|');
+                thumbTextTop.value = parts[0];
+                thumbTextBottom.value = parts[1];
+            }
+            drawThumbnail();
+        });
 
-                    const blob = new Blob([data.buffer], { type: getMimeType(outputFormat.value) });
-                    triggerDownload(blob);
+        thumbTransparent.addEventListener('change', drawThumbnail);
+        thumbTextTop.addEventListener('input', drawThumbnail);
+        thumbTextBottom.addEventListener('input', drawThumbnail);
+        thumbTextColor.addEventListener('change', drawThumbnail);
+        thumbBorder.addEventListener('change', drawThumbnail);
+
+        function drawThumbnail() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const isTransparent = thumbTransparent.checked;
+
+            if (bgImage) {
+                const scale = Math.max(canvas.width / bgImage.width, canvas.height / bgImage.height);
+                const x = (canvas.width / 2) - (bgImage.width / 2) * scale;
+                const y = (canvas.height / 2) - (bgImage.height / 2) * scale;
+                ctx.drawImage(bgImage, x, y, bgImage.width * scale, bgImage.height * scale);
+            } else if (!isTransparent) {
+                ctx.fillStyle = '#121827'; 
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#475569';
+                ctx.font = '600 36px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('Upload an image to start', canvas.width/2, canvas.height/2);
+            }
+
+            const topText = thumbTextTop.value.toUpperCase();
+            const bottomText = thumbTextBottom.value.toUpperCase();
+            const currentFontSize = parseInt(fontSizeSlider.value) || 130;
+            
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'alphabetic';
+            ctx.font = `900 ${currentFontSize}px Impact, sans-serif`;
+            ctx.fillStyle = thumbTextColor.value;
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = Math.max(12, Math.round(currentFontSize / 5)); 
+            ctx.lineJoin = 'round'; 
+            
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+            ctx.shadowBlur = 20;
+            ctx.shadowOffsetX = 6;
+            ctx.shadowOffsetY = 6;
+
+            if (topText) {
+                ctx.strokeText(topText, canvas.width / 2, currentFontSize + 30);
+                ctx.shadowColor = 'transparent'; 
+                ctx.fillText(topText, canvas.width / 2, currentFontSize + 30);
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.8)'; 
+            }
+            if (bottomText) {
+                ctx.strokeText(bottomText, canvas.width / 2, canvas.height - 50);
+                ctx.shadowColor = 'transparent';
+                ctx.fillText(bottomText, canvas.width / 2, canvas.height - 50);
+            }
+
+            activeOverlays.forEach(obj => {
+                const def = overlayDefs[obj.defId];
+                const currentScale = obj.scale || 1.0;
+                ctx.shadowColor = 'rgba(0,0,0,0.6)';
+                ctx.shadowBlur = 15;
+
+                if (def.type === 'text') {
+                    ctx.font = `${def.size * currentScale}px Arial`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle'; 
+                    ctx.fillText(def.content, obj.x, obj.y);
+                } else if (def.type === 'circle') {
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.lineWidth = Math.max(8, 22 * currentScale);
+                    ctx.beginPath();
+                    ctx.arc(obj.x, obj.y, def.radius * currentScale, 0, Math.PI * 2);
+                    ctx.stroke();
+                } else if (def.type === 'box') {
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.lineWidth = Math.max(8, 22 * currentScale);
+                    const bSize = def.size * currentScale;
+                    ctx.strokeRect(obj.x - bSize/2, obj.y - bSize/2, bSize, bSize);
                 }
 
+                // Selection Box Highlight
+                if (obj === selectedObj) {
+                    ctx.shadowColor = 'transparent';
+                    ctx.strokeStyle = '#6346f6';
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([8, 8]);
+                    const boxSize = (def.type === 'circle' ? def.radius * 2 : def.size) * currentScale;
+                    ctx.strokeRect(obj.x - boxSize / 2, obj.y - boxSize / 2, boxSize, boxSize);
+                    ctx.setLineDash([]);
+                }
+            });
+            ctx.shadowColor = 'transparent'; 
+
+            if (thumbBorder.checked) {
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 30;
+                ctx.strokeRect(15, 15, canvas.width - 30, canvas.height - 30);
+            }
+        }
+
+        downloadThumbBtn.addEventListener('click', () => {
+            const tempSelected = selectedObj;
+            setSelectedOverlay(null);
+            drawThumbnail();
+
+            const link = document.createElement('a');
+            link.download = 'cookieclip_thumbnail.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+
+            if (tempSelected) {
+                setSelectedOverlay(tempSelected);
+                drawThumbnail();
+            }
+        });
+
+        drawThumbnail();
+
+        // ==========================================
+        // COMPRESSOR ENGINE (CORS WORKER FIXED)
+        // ==========================================
+        const ffmpeg = new FFmpeg();
+        const uploader = document.getElementById('uploader');
+        const convertBtn = document.getElementById('convert-btn');
+        const message = document.getElementById('message');
+        const progressContainer = document.getElementById('progress-container');
+        const progressBar = document.getElementById('progress-bar');
+        const statusText = document.getElementById('status-text');
+        const downloadLink = document.getElementById('download-link');
+        const trimStartInput = document.getElementById('trim-start');
+        const trimEndInput = document.getElementById('trim-end');
+        const metaInfoBox = document.getElementById('video-meta-info');
+        const metaRes = document.getElementById('meta-res');
+        const metaDuration = document.getElementById('meta-duration');
+        const estSizeValue = document.getElementById('est-size-value');
+
+        let loadedVideoMeta = null;
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024, sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function formatSeconds(seconds) {
+            return new Date(seconds * 1000).toISOString().substr(11, 8);
+        }
+
+        uploader.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const video = document.createElement('video');
+            video.preload = 'metadata';
+            video.onloadedmetadata = () => {
+                URL.revokeObjectURL(video.src);
+                loadedVideoMeta = { duration: video.duration, width: video.videoWidth, height: video.videoHeight };
+                metaRes.innerText = `${loadedVideoMeta.width}x${loadedVideoMeta.height}`;
+                metaDuration.innerText = formatSeconds(loadedVideoMeta.duration);
+                metaInfoBox.style.display = 'block';
+                updateEstimate();
+            };
+            video.src = URL.createObjectURL(file);
+        });
+
+        const updateEstimate = () => {
+            if (!loadedVideoMeta) return;
+            const duration = loadedVideoMeta.duration - (parseFloat(trimStartInput.value) || 0) - (parseFloat(trimEndInput.value) || 0);
+            if (duration <= 0) return estSizeValue.innerText = "Invalid Trim";
+            const bps = loadedVideoMeta.height >= 1080 ? 4000000 : 2000000;
+            estSizeValue.innerText = "~" + formatBytes(((bps + 128000) * duration) / 8 * 1.1);
+        };
+
+        trimStartInput.addEventListener('input', updateEstimate);
+        trimEndInput.addEventListener('input', updateEstimate);
+
+        const loadFFmpeg = async () => {
+            try {
+                message.innerText = "Downloading processing engine...";
+
+                ffmpeg.on('progress', ({ progress }) => {
+                    const percent = Math.min(Math.max(Math.round(progress * 100), 0), 100);
+                    progressBar.value = percent;
+                    statusText.innerText = `Compressing: ${percent}%`;
+                });
+
+                const coreBaseURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd';
+                const ffmpegBaseURL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm';
+
+                const coreURL = await toBlobURL(`${coreBaseURL}/ffmpeg-core.js`, 'text/javascript');
+                const wasmURL = await toBlobURL(`${coreBaseURL}/ffmpeg-core.wasm`, 'application/wasm');
+                const classWorkerURL = await toBlobURL(`${ffmpegBaseURL}/worker.js`, 'text/javascript');
+
+                await ffmpeg.load({
+                    coreURL,
+                    wasmURL,
+                    classWorkerURL
+                });
+
+                convertBtn.innerText = "Compress & Trim Video";
+                convertBtn.disabled = false;
+                message.innerText = "";
             } catch (err) {
-                console.error(err);
-                statusText.textContent = 'An error occurred. See console for details.';
+                console.error("FFmpeg load failed:", err);
+                message.innerText = `Engine Error: ${err.message || 'Failed to load assets'}. Refresh and try again.`;
+            }
+        };
+
+        convertBtn.addEventListener('click', async () => {
+            const file = uploader.files[0];
+            if (!file || !loadedVideoMeta) return alert("Upload a video first.");
+
+            downloadLink.style.display = "none";
+            convertBtn.disabled = true;
+            progressContainer.style.display = "block";
+            message.innerText = "Processing video...";
+
+            const duration = loadedVideoMeta.duration - (parseFloat(trimStartInput.value) || 0) - (parseFloat(trimEndInput.value) || 0);
+
+            await ffmpeg.writeFile('input.mp4', await fetchFile(file));
+
+            const args = ['-i', 'input.mp4'];
+            if (trimStartInput.value > 0) args.push('-ss', String(trimStartInput.value));
+            if (duration > 0) args.push('-t', String(duration));
+            args.push('-c:v', 'libx264', '-crf', '23', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', 'output.mp4');
+
+            try {
+                await ffmpeg.exec(args);
+                const data = await ffmpeg.readFile('output.mp4');
+                downloadLink.href = URL.createObjectURL(new Blob([data.buffer], { type: 'video/mp4' }));
+                downloadLink.style.display = "block";
+                message.innerText = "Done!";
+            } catch (e) {
+                message.innerText = "Error compressing video.";
             } finally {
-                convertBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                progressContainer.style.display = "none";
                 convertBtn.disabled = false;
             }
         });
 
-        function triggerDownload(blob) {
-            if (currentDownloadUrl) URL.revokeObjectURL(currentDownloadUrl);
-            currentDownloadUrl = URL.createObjectURL(blob);
-            
-            downloadLink.href = currentDownloadUrl;
-            downloadLink.download = `converted_${currentFile.name.split('.')[0]}.${outputFormat.value}`;
-            
-            statusText.textContent = 'Done! File downloaded.';
-            downloadLink.classList.remove('hidden');
-            downloadLink.click();
-        }
-
-        window.addEventListener('beforeunload', () => {
-            if (currentDownloadUrl) URL.revokeObjectURL(currentDownloadUrl);
-        });
-
-        function getMimeType(ext) {
-            const types = {
-                'mp4': 'video/mp4', 'webm': 'video/webm', 'mov': 'video/quicktime',
-                'mp3': 'audio/mpeg', 'wav': 'audio/wav',
-                'jpg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp', 'gif': 'image/gif',
-                'pdf': 'application/pdf', 'txt': 'text/plain', 'md': 'text/markdown',
-                'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
-            };
-            return types[ext] || 'application/octet-stream';
-        }
+        loadFFmpeg();
     </script>
 </body>
 </html>
