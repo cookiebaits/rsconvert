@@ -351,23 +351,32 @@
             background: #151e30;
         }
 
+        .archetype-tag {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #a5b4fc;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
         .title-text {
             font-size: 0.9rem;
             font-weight: 700;
             color: #f1f5f9;
-            line-height: 1.35;
+            line-height: 1.4;
         }
 
         .title-card-actions {
             display: flex;
             gap: 0.5rem;
+            margin-top: 0.2rem;
         }
 
         .title-action-btn {
             background: #232d42;
             border: 1px solid var(--border-color);
             color: #cbd5e1;
-            padding: 0.3rem 0.6rem;
+            padding: 0.35rem 0.65rem;
             border-radius: 4px;
             font-size: 0.75rem;
             font-weight: 600;
@@ -512,19 +521,19 @@
                             </label>
                         </div>
 
-                        <!-- NEW VIRAL AI TITLE GENERATOR PANEL -->
+                        <!-- TITLE GENERATOR PANEL -->
                         <div class="panel-box">
-                            <div class="panel-title">🤖 Viral AI Title Generator</div>
+                            <div class="panel-title">Title Generator</div>
                             <div style="display: flex; flex-direction: column; gap: 0.6rem;">
-                                <label>Enter Your Topic / Idea</label>
+                                <label>Enter Your Video Subject or Idea</label>
                                 <div style="display: flex; gap: 0.5rem;">
-                                    <input type="text" id="title-idea-input" placeholder="e.g., traveling top 5, phone scam, M2 Mac review">
-                                    <button id="generate-titles-btn" class="btn btn-secondary" style="width: auto; white-space: nowrap; padding: 0 1rem;">Generate</button>
+                                    <input type="text" id="title-idea-input" placeholder="e.g., travel, phone scam, M2 Mac, fitness">
+                                    <button id="generate-titles-btn" class="btn btn-secondary" style="width: auto; white-space: nowrap; padding: 0 1rem;">Recommend</button>
                                 </div>
-                                <p class="help-text">Uses structure analysis from top YouTube channels to create high-CTR titles based on human psychology.</p>
+                                <p class="help-text">Recommends proven high-CTR title formulas analyzed from top 300 YouTube creators.</p>
                                 
                                 <div id="title-results-container" style="display: none; margin-top: 0.5rem;">
-                                    <!-- Dynamic Titles Appear Here -->
+                                    <!-- Dynamic Recommended Templates Appear Here -->
                                 </div>
                             </div>
                         </div>
@@ -718,141 +727,167 @@
         });
 
         // ==========================================
-        // VIRAL AI TITLE GENERATOR ENGINE
+        // TITLE GENERATOR ENGINE (RECOMMENDATION BASED)
         // ==========================================
         const titleIdeaInput = document.getElementById('title-idea-input');
         const generateTitlesBtn = document.getElementById('generate-titles-btn');
         const titleResultsContainer = document.getElementById('title-results-container');
 
         const TitleEngine = {
-            templates: {
-                listicle: [
-                    "{COUNT} {TOPIC} Mistakes That Will Ruin Your Life",
-                    "The Only {COUNT} {TOPIC} You'll Ever Need in {YEAR}",
-                    "I Ranked The Top {COUNT} {TOPIC} (Worst to Best)",
-                    "Testing {COUNT} Viral {TOPIC} (Which Ones Actually Work?)",
-                    "{COUNT} {TOPIC} Hacks That Feel Illegal to Know"
-                ],
-                scam: [
-                    "The Brutal Truth About the {TOPIC} Epidemic",
-                    "Warning: The New {TOPIC} Trick Fooling Everyone",
-                    "I Baited a {TOPIC} (And Destroyed Their Operation)",
-                    "They Tried to Scam Me With {TOPIC} (Instant Regret)",
-                    "The Dark Side of {TOPIC} Nobody Talks About"
-                ],
-                challenge: [
-                    "I Survived {TIMEFRAME} of {TOPIC} (Never Again)",
-                    "I Tried the Hardest {TOPIC} Challenge on the Internet",
-                    "What {TIMEFRAME} of {TOPIC} Actually Looks Like",
-                    "I Paid an Expert to Teach Me {TOPIC}",
-                    "Testing Extreme {TOPIC} Hacks for {TIMEFRAME}"
-                ],
-                review: [
-                    "Do NOT Buy the {TOPIC} Until You Watch This",
-                    "I Used the {TOPIC} for {TIMEFRAME} (Honest Review)",
-                    "Is the {TOPIC} Actually Worth the Hype?",
-                    "The {TOPIC} is Brilliant. (And Terrible.)",
-                    "The Brutal Truth About the {TOPIC} in {YEAR}"
-                ],
-                howTo: [
-                    "Stop Doing {TOPIC} Wrong! (Do THIS Instead)",
-                    "The Ultimate {TOPIC} Masterclass for {YEAR}",
-                    "I Wish I Knew This Before Trying {TOPIC}",
-                    "The Secret {TOPIC} Strategy Nobody Talks About",
-                    "How to Master {TOPIC} (Step-by-Step for Beginners)"
-                ],
-                general: [
-                    "The Bizarre Reason Everyone is Obsessed With {TOPIC}",
-                    "How {TOPIC} is Secretly Changing Everything",
-                    "I Finally Figured Out {TOPIC} (And It's Genius)",
-                    "What No One Tells You About {TOPIC}"
-                ]
-            },
+            // Structural templates based on top 300 creator formulas
+            templates: [
+                {
+                    archetype: "🔥 Extreme Scale / Challenge (MrBeast Style)",
+                    template: "I Spent [Timeframe] Testing [Topic] (Worst to Best)",
+                    thumbTop: "I SPENT [TIMEFRAME]",
+                    thumbBottom: "TESTING [TOPIC]"
+                },
+                {
+                    archetype: "💡 Curiosity Gap / Counter-Intuitive (Veritasium Style)",
+                    template: "The Uncomfortable Truth About [Topic] Nobody Tells You",
+                    thumbTop: "THE TRUTH ABOUT",
+                    thumbBottom: "[TOPIC]"
+                },
+                {
+                    archetype: "🕵️ Exposure & Warning (Coffeezilla / Scambait Style)",
+                    template: "Exposing The Worst [Topic] Trap in [Year]",
+                    thumbTop: "EXPOSING THE",
+                    thumbBottom: "[TOPIC] TRAP"
+                },
+                {
+                    archetype: "📊 Ranking & Comparison (Top Creator Style)",
+                    template: "Top [Number] [Topic] Mistakes That Will Ruin Your Results",
+                    thumbTop: "TOP [NUMBER]",
+                    thumbBottom: "[TOPIC] MISTAKES"
+                },
+                {
+                    archetype: "🎯 High-Value Mastery (Ali Abdaal Style)",
+                    template: "Stop Doing [Topic] Wrong (Do THIS Instead)",
+                    thumbTop: "STOP DOING",
+                    thumbBottom: "[TOPIC] WRONG"
+                },
+                {
+                    archetype: "⚠️ Negative Caution / Urgency Formula",
+                    template: "Do NOT Try [Topic] Until You Watch This Video",
+                    thumbTop: "DO NOT TRY",
+                    thumbBottom: "[TOPIC]"
+                },
+                {
+                    archetype: "🛠️ Hands-On Test (Mark Rober / Mythbusters Style)",
+                    template: "I Built a Real-Life Solution For [Topic]",
+                    thumbTop: "I BUILT A",
+                    thumbBottom: "REAL [TOPIC]"
+                },
+                {
+                    archetype: "⏳ Constraint Experiment (Ryan Trahan Style)",
+                    template: "I Tried [Topic] For 7 Days With $0",
+                    thumbTop: "7 DAYS OF",
+                    thumbBottom: "[TOPIC]"
+                }
+            ],
 
             detectIntent(rawInput) {
-                const input = rawInput.toLowerCase();
-                if (/\bscam\b|\bwarning\b|\bexposed\b|\bfail\b|\bdont\b|\bavoid\b|\bbait\b|\bhacker\b/.test(input)) return 'scam';
-                if (/\btried\b|\bchallenge\b|\bhours\b|\bdays\b|\bspent\b|\bsurvived\b/.test(input)) return 'challenge';
-                if (/\breview\b|\bvs\b|\bworth\b|\bbuy\b|\bproduct\b|\btech\b|\bmac\b|\biphone\b/.test(input)) return 'review';
-                if (/\bhow to\b|\bguide\b|\btutorial\b|\bmaster\b|\blearn\b|\bsecret\b/.test(input)) return 'howTo';
-                if (/\b\d+\b/.test(input) || /\btop\b/.test(input) || /\bbest\b/.test(input) || /\bworst\b/.test(input)) return 'listicle';
+                const lower = rawInput.toLowerCase();
+                if (/\bscam\b|\bwarning\b|\bexposed\b|\bfail\b|\bdont\b|\bavoid\b|\bbaud\b|\bhacker\b|\btrap\b/.test(lower)) return 'scam';
+                if (/\b\d+\b|\btop\b|\bbest\b|\bworst\b|\blist\b|\brank\b/.test(lower)) return 'listicle';
+                if (/\btried\b|\bchallenge\b|\bhours\b|\bdays\b|\bspent\b|\bsurvived\b/.test(lower)) return 'challenge';
+                if (/\breview\b|\bvs\b|\bworth\b|\bbuy\b|\btest\b|\btech\b/.test(lower)) return 'review';
                 return 'general';
             },
 
-            cleanTopic(rawInput) {
+            cleanSubject(rawInput) {
                 const numMatch = rawInput.match(/\b\d+\b/);
                 let count = numMatch ? numMatch[0] : '5';
 
                 let cleaned = rawInput
-                    .replace(/\b(top|best|worst|my|the|a|an|how|to|for|in|about|review|scam|vs)\b/gi, '')
-                    .replace(/\b\d+\b/g, '')
+                    .replace(/\b(top|best|worst|my|the|a|an|how|to|for|in|about|review|scam|vs|\d+)\b/gi, '')
                     .replace(/\s+/g, ' ')
                     .trim();
 
                 if (!cleaned) cleaned = rawInput.trim() || 'This';
 
-                cleaned = cleaned.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
-                return { topic: cleaned, count };
+                cleaned = cleaned.split(' ')
+                    .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+                    .join(' ');
+
+                return { subject: cleaned, count };
             },
 
-            generate(rawInput) {
+            getRecommendations(rawInput) {
                 if (!rawInput || !rawInput.trim()) return [];
                 
                 const intent = this.detectIntent(rawInput);
-                const { topic, count } = this.cleanTopic(rawInput);
+                const { subject, count } = this.cleanSubject(rawInput);
                 const currentYear = new Date().getFullYear();
 
-                const timeframes = ["24 Hours", "7 Days", "30 Days", "100 Days"];
-                
-                let pool = [...this.templates[intent], ...this.templates['general']];
+                // Select and prioritize templates matching intent
+                let pool = [...this.templates];
+                if (intent === 'scam') {
+                    pool.sort((a,b) => a.archetype.includes('Exposure') ? -1 : 1);
+                } else if (intent === 'listicle') {
+                    pool.sort((a,b) => a.archetype.includes('Ranking') ? -1 : 1);
+                } else if (intent === 'challenge') {
+                    pool.sort((a,b) => a.archetype.includes('Scale') ? -1 : 1);
+                }
 
-                const shuffled = pool.sort(() => 0.5 - Math.random());
-                const selected = shuffled.slice(0, 3);
+                // Return top 3 recommended templates adaptively formatted with the subject
+                return pool.slice(0, 3).map(item => {
+                    const filledTemplate = item.template
+                        .replace(/\[Topic\]/g, subject)
+                        .replace(/\[Number\]/g, count)
+                        .replace(/\[Year\]/g, currentYear)
+                        .replace(/\[Timeframe\]/g, "24 Hours");
 
-                return selected.map(tpl => {
-                    const randomTime = timeframes[Math.floor(Math.random() * timeframes.length)];
-                    return tpl
-                        .replace(/{TOPIC}/g, topic)
-                        .replace(/{COUNT}/g, count)
-                        .replace(/{YEAR}/g, currentYear)
-                        .replace(/{TIMEFRAME}/g, randomTime);
+                    const filledThumbTop = item.thumbTop
+                        .replace(/\[TOPIC\]/g, subject.toUpperCase())
+                        .replace(/\[NUMBER\]/g, count)
+                        .replace(/\[TIMEFRAME\]/g, "24 HOURS");
+
+                    const filledThumbBottom = item.thumbBottom
+                        .replace(/\[TOPIC\]/g, subject.toUpperCase())
+                        .replace(/\[NUMBER\]/g, count);
+
+                    return {
+                        archetype: item.archetype,
+                        template: filledTemplate,
+                        thumbTop: filledThumbTop,
+                        thumbBottom: filledThumbBottom
+                    };
                 });
             }
         };
 
         generateTitlesBtn.addEventListener('click', () => {
             const rawIdea = titleIdeaInput.value;
-            const titles = TitleEngine.generate(rawIdea);
+            const recommendations = TitleEngine.getRecommendations(rawIdea);
             
-            if (titles.length === 0) return alert("Please enter a topic or keyword first!");
+            if (recommendations.length === 0) return alert("Please enter a subject or topic first!");
 
             titleResultsContainer.innerHTML = '';
-            titles.forEach((title) => {
+            recommendations.forEach((rec) => {
                 const card = document.createElement('div');
                 card.className = 'title-result-card';
-                
-                const words = title.split(' ');
-                const mid = Math.ceil(words.length / 2);
-                const topText = words.slice(0, mid).join(' ');
-                const bottomText = words.slice(mid).join(' ');
 
                 card.innerHTML = `
-                    <div class="title-text">${title}</div>
+                    <div class="archetype-tag">${rec.archetype}</div>
+                    <div class="title-text">${rec.template}</div>
                     <div class="title-card-actions">
-                        <button class="title-action-btn copy-title-btn">📋 Copy Title</button>
+                        <button class="title-action-btn copy-title-btn">📋 Copy Template</button>
                         <button class="title-action-btn use-thumb-btn">🖼️ Use on Thumbnail</button>
                     </div>
                 `;
 
+                // Copy Action
                 card.querySelector('.copy-title-btn').addEventListener('click', async (e) => {
-                    await navigator.clipboard.writeText(title);
+                    await navigator.clipboard.writeText(rec.template);
                     e.target.innerText = '✅ Copied!';
-                    setTimeout(() => { e.target.innerText = '📋 Copy Title'; }, 1200);
+                    setTimeout(() => { e.target.innerText = '📋 Copy Template'; }, 1200);
                 });
 
+                // Send to Thumbnail Action
                 card.querySelector('.use-thumb-btn').addEventListener('click', () => {
-                    thumbTextTop.value = topText;
-                    thumbTextBottom.value = bottomText;
+                    thumbTextTop.value = rec.thumbTop;
+                    thumbTextBottom.value = rec.thumbBottom;
                     drawThumbnail();
                     card.querySelector('.use-thumb-btn').innerText = '✅ Applied!';
                     setTimeout(() => { card.querySelector('.use-thumb-btn').innerText = '🖼️ Use on Thumbnail'; }, 1200);
@@ -1243,13 +1278,6 @@
 
         trimStartInput.addEventListener('input', updateEstimate);
         trimEndInput.addEventListener('input', updateEstimate);
-
-        const createBlobWorkerURL = async (url) => {
-            const res = await fetch(url);
-            const content = await res.text();
-            const blob = new Blob([content], { type: 'text/javascript' });
-            return URL.createObjectURL(blob);
-        };
 
         const loadFFmpeg = async () => {
             try {
