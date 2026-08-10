@@ -52,7 +52,7 @@
             margin: 0 auto;
         }
 
-        /* Header (GifMaker Style) */
+        /* Header */
         .header {
             text-align: center;
             margin-bottom: 2rem;
@@ -512,7 +512,7 @@
                             </label>
                         </div>
 
-                        <!-- NEW: VIRAL AI TITLE GENERATOR PANEL -->
+                        <!-- NEW VIRAL AI TITLE GENERATOR PANEL -->
                         <div class="panel-box">
                             <div class="panel-title">🤖 Viral AI Title Generator</div>
                             <div style="display: flex; flex-direction: column; gap: 0.6rem;">
@@ -521,7 +521,7 @@
                                     <input type="text" id="title-idea-input" placeholder="e.g., traveling top 5, phone scam, M2 Mac review">
                                     <button id="generate-titles-btn" class="btn btn-secondary" style="width: auto; white-space: nowrap; padding: 0 1rem;">Generate</button>
                                 </div>
-                                <p class="help-text">Uses structure analysis from top YouTube channels to create high-CTR titles.</p>
+                                <p class="help-text">Uses structure analysis from top YouTube channels to create high-CTR titles based on human psychology.</p>
                                 
                                 <div id="title-results-container" style="display: none; margin-top: 0.5rem;">
                                     <!-- Dynamic Titles Appear Here -->
@@ -718,7 +718,7 @@
         });
 
         // ==========================================
-        // VIRAL AI TITLE GENERATOR ENGINE (API-FREE)
+        // VIRAL AI TITLE GENERATOR ENGINE
         // ==========================================
         const titleIdeaInput = document.getElementById('title-idea-input');
         const generateTitlesBtn = document.getElementById('generate-titles-btn');
@@ -727,56 +727,55 @@
         const TitleEngine = {
             templates: {
                 listicle: [
-                    "{COUNT} {TOPIC} You Actually Need to {ACTION} in {YEAR}",
-                    "Top {COUNT} {TOPIC} (Ranked From Worst to Best)",
-                    "I Tested {COUNT} {TOPIC} - Here’s the Clear Winner",
-                    "{COUNT} Essential {TOPIC} Every {AUDIENCE} Should Know",
-                    "The Only {COUNT} {TOPIC} You'll Ever Need"
+                    "{COUNT} {TOPIC} Mistakes That Will Ruin Your Life",
+                    "The Only {COUNT} {TOPIC} You'll Ever Need in {YEAR}",
+                    "I Ranked The Top {COUNT} {TOPIC} (Worst to Best)",
+                    "Testing {COUNT} Viral {TOPIC} (Which Ones Actually Work?)",
+                    "{COUNT} {TOPIC} Hacks That Feel Illegal to Know"
                 ],
                 scam: [
-                    "The Truth About {TOPIC} (What They Don't Tell You)",
-                    "Do NOT Try {TOPIC} Until You Watch This",
-                    "I Exposed the Biggest {TOPIC} Scam - Here's How",
-                    "Why Most People Are Getting Fooled By {TOPIC}",
+                    "The Brutal Truth About the {TOPIC} Epidemic",
+                    "Warning: The New {TOPIC} Trick Fooling Everyone",
+                    "I Baited a {TOPIC} (And Destroyed Their Operation)",
+                    "They Tried to Scam Me With {TOPIC} (Instant Regret)",
                     "The Dark Side of {TOPIC} Nobody Talks About"
                 ],
                 challenge: [
-                    "I Tried {TOPIC} For 7 Days - Here's What Happened",
-                    "Can You Actually {ACTION} With {TOPIC}?",
-                    "I Spent 24 Hours Testing {TOPIC}",
-                    "What Happens When You {ACTION} {TOPIC} Every Day?",
-                    "Testing Viral {TOPIC} Hacks to See If They Actually Work"
+                    "I Survived {TIMEFRAME} of {TOPIC} (Never Again)",
+                    "I Tried the Hardest {TOPIC} Challenge on the Internet",
+                    "What {TIMEFRAME} of {TOPIC} Actually Looks Like",
+                    "I Paid an Expert to Teach Me {TOPIC}",
+                    "Testing Extreme {TOPIC} Hacks for {TIMEFRAME}"
                 ],
                 review: [
-                    "{TOPIC} Review: Is It Still Worth It in {YEAR}?",
-                    "Don't Buy {TOPIC} Until You See This Review",
-                    "The Honest Truth About {TOPIC} After 30 Days",
-                    "Is {TOPIC} Actually Worth the Hype?",
-                    "I Bought the Most Popular {TOPIC} So You Don't Have To"
+                    "Do NOT Buy the {TOPIC} Until You Watch This",
+                    "I Used the {TOPIC} for {TIMEFRAME} (Honest Review)",
+                    "Is the {TOPIC} Actually Worth the Hype?",
+                    "The {TOPIC} is Brilliant. (And Terrible.)",
+                    "The Brutal Truth About the {TOPIC} in {YEAR}"
                 ],
                 howTo: [
-                    "How to Master {TOPIC} (Step-by-Step Guide)",
-                    "The Secret to {TOPIC} That Changed Everything",
-                    "How I Improved My {TOPIC} in Under 10 Minutes",
-                    "The Only {TOPIC} Tutorial You'll Ever Need",
-                    "Stop Doing {TOPIC} Wrong! (Do This Instead)"
+                    "Stop Doing {TOPIC} Wrong! (Do THIS Instead)",
+                    "The Ultimate {TOPIC} Masterclass for {YEAR}",
+                    "I Wish I Knew This Before Trying {TOPIC}",
+                    "The Secret {TOPIC} Strategy Nobody Talks About",
+                    "How to Master {TOPIC} (Step-by-Step for Beginners)"
                 ],
                 general: [
-                    "How {TOPIC} Changed Everything I Thought I Knew",
-                    "The Ultimate Guide to {TOPIC} in {YEAR}",
-                    "Why Everyone Is Talking About {TOPIC}",
-                    "I Finally Figured Out {TOPIC}",
+                    "The Bizarre Reason Everyone is Obsessed With {TOPIC}",
+                    "How {TOPIC} is Secretly Changing Everything",
+                    "I Finally Figured Out {TOPIC} (And It's Genius)",
                     "What No One Tells You About {TOPIC}"
                 ]
             },
 
             detectIntent(rawInput) {
                 const input = rawInput.toLowerCase();
-                if (/\bscam\b|\bwarning\b|\bexposed\b|\bfail\b|\bdont\b|\bavoid\b/.test(input)) return 'scam';
-                if (/\btried\b|\bchallenge\b|\b24 hours\b|\b7 days\b|\b30 days\b|\bspent\b/.test(input)) return 'challenge';
-                if (/\breview\b|\bvs\b|\bworth\b|\bbuy\b|\bproduct\b/.test(input)) return 'review';
-                if (/\bhow to\b|\bguide\b|\btutorial\b|\bmaster\b|\blearn\b/.test(input)) return 'howTo';
-                if (/\b\d+\b/.test(input) || /\btop\b/.test(input) || /\bbest\b/.test(input)) return 'listicle';
+                if (/\bscam\b|\bwarning\b|\bexposed\b|\bfail\b|\bdont\b|\bavoid\b|\bbait\b|\bhacker\b/.test(input)) return 'scam';
+                if (/\btried\b|\bchallenge\b|\bhours\b|\bdays\b|\bspent\b|\bsurvived\b/.test(input)) return 'challenge';
+                if (/\breview\b|\bvs\b|\bworth\b|\bbuy\b|\bproduct\b|\btech\b|\bmac\b|\biphone\b/.test(input)) return 'review';
+                if (/\bhow to\b|\bguide\b|\btutorial\b|\bmaster\b|\blearn\b|\bsecret\b/.test(input)) return 'howTo';
+                if (/\b\d+\b/.test(input) || /\btop\b/.test(input) || /\bbest\b/.test(input) || /\bworst\b/.test(input)) return 'listicle';
                 return 'general';
             },
 
@@ -785,20 +784,14 @@
                 let count = numMatch ? numMatch[0] : '5';
 
                 let cleaned = rawInput
-                    .replace(/\b(top|best|5|10|3|7|100|my|the|a|an|how|to|for|in|about)\b/gi, '')
+                    .replace(/\b(top|best|worst|my|the|a|an|how|to|for|in|about|review|scam|vs)\b/gi, '')
+                    .replace(/\b\d+\b/g, '')
                     .replace(/\s+/g, ' ')
                     .trim();
 
-                // Niche term enhancer
-                const lower = cleaned.toLowerCase();
-                if (lower === 'traveling' || lower === 'travel') cleaned = 'Travel Spots';
-                else if (lower === 'food' || lower === 'eating') cleaned = 'Foods';
-                else if (lower === 'phone' || lower === 'call') cleaned = 'Phone Scams';
-                else if (!cleaned) cleaned = 'This Topic';
+                if (!cleaned) cleaned = rawInput.trim() || 'This';
 
-                // Capitalize Title Case
                 cleaned = cleaned.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
-
                 return { topic: cleaned, count };
             },
 
@@ -809,26 +802,20 @@
                 const { topic, count } = this.cleanTopic(rawInput);
                 const currentYear = new Date().getFullYear();
 
-                const actions = ["Try", "Use", "Visit", "Experience", "Master"];
-                const audiences = ["Beginner", "Creator", "Traveler", "Pro"];
+                const timeframes = ["24 Hours", "7 Days", "30 Days", "100 Days"];
+                
+                let pool = [...this.templates[intent], ...this.templates['general']];
 
-                const randomAction = actions[Math.floor(Math.random() * actions.length)];
-                const randomAudience = audiences[Math.floor(Math.random() * audiences.length)];
-
-                let pool = [...this.templates[intent]];
-                if (intent !== 'general') pool = pool.concat(this.templates['general']);
-
-                // Shuffle & pick top 3
                 const shuffled = pool.sort(() => 0.5 - Math.random());
                 const selected = shuffled.slice(0, 3);
 
                 return selected.map(tpl => {
+                    const randomTime = timeframes[Math.floor(Math.random() * timeframes.length)];
                     return tpl
                         .replace(/{TOPIC}/g, topic)
                         .replace(/{COUNT}/g, count)
                         .replace(/{YEAR}/g, currentYear)
-                        .replace(/{ACTION}/g, randomAction)
-                        .replace(/{AUDIENCE}/g, randomAudience);
+                        .replace(/{TIMEFRAME}/g, randomTime);
                 });
             }
         };
@@ -840,11 +827,10 @@
             if (titles.length === 0) return alert("Please enter a topic or keyword first!");
 
             titleResultsContainer.innerHTML = '';
-            titles.forEach((title, idx) => {
+            titles.forEach((title) => {
                 const card = document.createElement('div');
                 card.className = 'title-result-card';
                 
-                // Split title into two logical halves for Top & Bottom text if used on thumbnail
                 const words = title.split(' ');
                 const mid = Math.ceil(words.length / 2);
                 const topText = words.slice(0, mid).join(' ');
@@ -858,14 +844,12 @@
                     </div>
                 `;
 
-                // Copy Title Action
                 card.querySelector('.copy-title-btn').addEventListener('click', async (e) => {
                     await navigator.clipboard.writeText(title);
                     e.target.innerText = '✅ Copied!';
                     setTimeout(() => { e.target.innerText = '📋 Copy Title'; }, 1200);
                 });
 
-                // Auto Populate Thumbnail Generator Action
                 card.querySelector('.use-thumb-btn').addEventListener('click', () => {
                     thumbTextTop.value = topText;
                     thumbTextBottom.value = bottomText;
@@ -880,7 +864,6 @@
             titleResultsContainer.style.display = 'block';
         });
 
-        // Also trigger generator on 'Enter' key in input
         titleIdeaInput.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') generateTitlesBtn.click();
         });
@@ -1260,6 +1243,13 @@
 
         trimStartInput.addEventListener('input', updateEstimate);
         trimEndInput.addEventListener('input', updateEstimate);
+
+        const createBlobWorkerURL = async (url) => {
+            const res = await fetch(url);
+            const content = await res.text();
+            const blob = new Blob([content], { type: 'text/javascript' });
+            return URL.createObjectURL(blob);
+        };
 
         const loadFFmpeg = async () => {
             try {
